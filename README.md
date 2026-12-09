@@ -11,7 +11,7 @@ Flow: a visitor scans a QR code → lands on this page → audio player on the s
 - `analytics.php` – optional analytics endpoint for play-button clicks and listening time (PHP)
 - `assets/audio.wav` – demo audio (placeholder, please replace!)
 - `assets/cover.svg` – demo cover (placeholder, please replace!)
-- `sounddesign-lab.html` – standalone interactive lab page: the five sound design layers in film (dialogue, ambience, hard effects, foley, music) with solo/mute, synthesized examples and a live FFT spectrum (no dependencies)
+- `loudness-lab.html` – standalone interactive lab page for teaching loudness (LUFS): peak vs. loudness A/B, equal-loudness tones, live BS.1770 meter with momentary/short-term/integrated values, loudness-war compression slider, target values (EBU R128, ATSC, streaming, podcast) and a normalizer calculator (no dependencies)
 - `analytics-logs/` – log directory for analytics (must be writable by the web server)
 
 ## Customize
