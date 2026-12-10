@@ -705,7 +705,7 @@
     applyLang();
   }
 
-  function playBuffer(sig, btn, onTime, onEnd, gainDb) {
+  function playBuffer(sig, btn, onTime, onEnd, gainDb, offset) {
     stopCurrent();
     var c = ensureCtx();
     var src = c.createBufferSource();
@@ -713,9 +713,10 @@
     var g = c.createGain();
     g.gain.value = 0.9 * Math.pow(10, (gainDb || 0) / 20);
     src.connect(g); g.connect(c.destination);
-    var t0 = c.currentTime;
+    var off = Math.min(Math.max(offset || 0, 0), Math.max(sig.stats.dur - 0.05, 0));
+    var t0 = c.currentTime - off;
     current = { src: src, btn: btn };
-    src.start();
+    src.start(0, off);
     markPlaying(btn);
     var raf;
     (function tick() {
@@ -970,13 +971,13 @@
     updateNormAB();
   });
 
-  var compOrig = null, compMade = null, compAmt = 0, compTimer = null;
+  var compOrig = null, compMade = null, compAmt = 0, compTimer = null, compPlayPos = 0;
   function updateComp() {
     if (!compOrig) return;
     compMade = sigFromChannels(compressChannels(compOrig.data, compAmt / 100));
     var s = compMade.stats, o = compOrig.stats;
     var btn = document.getElementById('playComp2');
-    if (current.btn === btn && current.src) playBuffer(compMade, btn, null, null, 0);
+    if (current.btn === btn && current.src) playBuffer(compMade, btn, function (tt) { compPlayPos = tt; }, null, 0, compPlayPos);
     document.getElementById('c-lufs').textContent = fmt(s.integrated, 'LUFS');
     document.getElementById('c-lra').textContent = isFinite(s.lra) ? s.lra.toFixed(1) + ' LU' : '–';
     document.getElementById('c-sp').textContent = fmt(s.samplePeak, 'dBFS');
@@ -998,7 +999,12 @@
   });
   document.getElementById('playComp2').addEventListener('click', function () {
     var btn = this;
-    togglePlay(btn, function () { if (compMade) playBuffer(compMade, btn, null, null, 0); });
+    togglePlay(btn, function () {
+      if (compMade) {
+        compPlayPos = 0;
+        playBuffer(compMade, btn, function (tt) { compPlayPos = tt; }, null, 0, 0);
+      }
+    });
   });
 
   function loadVideoFile(file) {
