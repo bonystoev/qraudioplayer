@@ -324,7 +324,7 @@
       meterCap: 'Meter-Beschriftung: Der Zeiger zeigt die Momentan-Lautheit (400 ms, K-gewichtet, in LUFS) – während der Wiedergabe an der Playhead-Position, sonst den zuletzt gemessenen Wert.',
       th1b: 'Der Sample-Peak ist der größte digitale Ausschlag (dBFS) – ein Peak-Meter zeigt nur das. LUFS (ITU-R BS.1770) bewertet dagegen die wahrgenommene Lautheit über die Zeit, K-gewichtet. Kompression hebt leise Passagen an und senkt laute – der Mittelwert steigt, der Peak bleibt gleich. Deshalb kann komprimiertes Material bei gleichem Peak lauter wirken.',
       th2b: 'Die Kurven gleicher Lautheit (Fletcher-Munson 1933, heute ISO 226) zeigen: Das Ohr ist bei ca. 1–4 kHz am empfindlichsten, tiefe Töne brauchen deutlich mehr Pegel, um gleich laut zu wirken. Die K-Wegung im LUFS-Meter bildet das ab (Höhenanhebung + RLB-Hochpass). Darum klingt 200 Hz bei −20 dBFS leiser als 1 kHz bei −20 dBFS.',
-      th3b: 'ITU-R BS.1770: Alle Kanäle werden K-gewichtet und mit Kanalgewichten summiert (L/R/C = 1,0; Surround = 1,41; LFE = 0) – analysiert wird in 400-ms-Blöcken (75 % Überlappung). Blöcke unter −70 LUFS fallen weg (absolutes Gating), danach Blöcke über 10 LU unter dem Mittelwert (relatives Gating) – der Rest mittelt sich zur integrierten Lautheit. Momentan = 400 ms, Kurzzeit = 3 s. True Peak erfasst Intersample-Peaks (4× Oversampling), wichtig wegen der Interpolation in Codecs.',
+      th3b: 'ITU-R BS.1770: Alle Kanäle werden K-gewichtet und mit Kanalgewichten summiert (L/R/C = 1,0; Surround = 1,41; LFE = 0) – analysiert wird in 400-ms-Blöcken (75 % Überlappung). Blöcke unter −70 LUFS fallen weg (absolutes Gating), danach Blöcke über 10 LU unter dem Mittelwert (relatives Gating) – der Rest mittelt sich zur integrierten Lautheit. Momentan = 400 ms, Kurzzeit = 3 s. Der LRA (Tech 3342) nutzt die 3-s-Kurzzeitwerte (Gates: −70 LUFS absolut, −20 LU relativ) und bildet P95 − P10. True Peak erfasst Intersample-Peaks (4× Oversampling), wichtig wegen der Interpolation in Codecs.',
       th4b: 'Beim Video wird die Tonspur dekodiert und genauso analysiert wie ein Mix. So sieht man z. B., wie Dialog-Passagen und Musik/Atmo sich in der Lautheit abwechseln – und ob die Mischung die Zielwerte einhält. Alles läuft lokal im Browser, die Datei verlässt das Gerät nicht.',
       th5b: 'Broadcast und Streaming unterscheiden sich: TV (EBU R128 / ATSC) nutzt −23/−24 mit True-Peak-Limit; Streaming-Dienste normalisieren selbst (daher −14/−16 LUFS als Ziel – die Plattform senkt lauteres Material ab). Der Normalizer berechnet den nötigen konstanten Gain: Gain = Ziel − gemessen.',
       lraK: 'LRA (Tech 3342)',
@@ -383,7 +383,7 @@
       meterCap: 'Meter caption: the needle shows momentary loudness (400 ms, K-weighted, in LUFS) – at the playhead position during playback, otherwise the last measured value.',
       th1b: 'Sample peak is the largest digital excursion (dBFS) – a peak meter only shows that. LUFS (ITU-R BS.1770) instead rates perceived loudness over time, K-weighted. Compression raises quiet passages and lowers loud ones – the average rises while the peak stays the same. That is why compressed material can sound louder at the same peak.',
       th2b: 'Equal-loudness contours (Fletcher-Munson 1933, today ISO 226) show that the ear is most sensitive around 1–4 kHz; low tones need much more level to sound equally loud. The K-weighting in a LUFS meter models this (high-frequency shelf + RLB high-pass). That is why 200 Hz at −20 dBFS sounds quieter than 1 kHz at −20 dBFS.',
-      th3b: 'ITU-R BS.1770: all channels are K-weighted and summed with channel weights (L/R/C = 1.0; surround = 1.41; LFE = 0) – analysis runs in 400 ms blocks (75 % overlap). Blocks below −70 LUFS are removed (absolute gating), then blocks more than 10 LU below the average (relative gating) – the remaining blocks average to the integrated loudness. Momentary = 400 ms, short-term = 3 s. True peak captures intersample peaks (4× oversampling), which matters because codecs interpolate between samples.',
+      th3b: 'ITU-R BS.1770: all channels are K-weighted and summed with channel weights (L/R/C = 1.0; surround = 1.41; LFE = 0) – analysis runs in 400 ms blocks (75 % overlap). Blocks below −70 LUFS are removed (absolute gating), then blocks more than 10 LU below the average (relative gating) – the remaining blocks average to the integrated loudness. Momentary = 400 ms, short-term = 3 s. LRA (Tech 3342) uses the 3 s short-term values (gates: −70 LUFS absolute, −20 LU relative) and computes P95 − P10. True peak captures intersample peaks (4× oversampling), which matters because codecs interpolate between samples.',
       th4b: 'For video, the audio track is decoded and analyzed exactly like a mix. You can see, for example, how dialogue passages and music/ambience alternate in loudness – and whether the mix meets the targets. Everything runs locally in the browser; the file never leaves the device.',
       th5b: 'Broadcast and streaming differ: TV (EBU R128 / ATSC) targets −23/−24 with a true-peak limit; streaming services normalize themselves (hence −14/−16 LUFS targets – the platform turns louder material down). The normalizer computes the required constant gain: gain = target − measured.',
       lraK: 'LRA (Tech 3342)',
@@ -631,11 +631,19 @@
       }
       return { t: b.t, l: vals.length ? vals.reduce(function (a, c) { return a + c; }, 0) / vals.length : -Infinity };
     });
-    var st3 = blocks.filter(function (b) { return b.l > -70; }).map(function (b) { return b.l; });
+    var absGated = blocks.filter(function (b) { return b.l > -70; });
+    var st3 = absGated.map(function (b) {
+      var vals = [];
+      for (var j = 0; j < absGated.length; j++) {
+        if (Math.abs(absGated[j].t - b.t) <= 1.5) vals.push(absGated[j].l);
+      }
+      return vals.length ? vals.reduce(function (a, c) { return a + c; }, 0) / vals.length : -Infinity;
+    });
     var lra = NaN;
-    if (st3.length > 10) {
-      var mean3 = st3.reduce(function (a, b) { return a + b; }, 0) / st3.length;
-      var g3 = st3.filter(function (l) { return l > mean3 - 20; });
+    var st3g = st3.filter(function (l) { return l > -70; });
+    if (st3g.length > 10) {
+      var mean3 = st3g.reduce(function (a, b) { return a + b; }, 0) / st3g.length;
+      var g3 = st3g.filter(function (l) { return l > mean3 - 20; });
       if (g3.length > 1) lra = percentile(g3, 95) - percentile(g3, 10);
     }
     return {
