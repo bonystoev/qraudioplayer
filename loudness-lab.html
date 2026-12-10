@@ -192,8 +192,8 @@
       <span id="compAmountVal" style="min-width:48px;font-variant-numeric:tabular-nums">60 %</span>
     </div>
     <div class="row" style="margin-top:10px">
-      <button class="btn btn-play" id="playOrig" data-i18n-play="playOrig" data-i18n-stop="stop" type="button" disabled>▶ Original</button>
-      <button class="btn btn-play" id="playComp2" data-i18n-play="playCompBtn" data-i18n-stop="stop" type="button" disabled>▶ Komprimiert</button>
+      <button class="btn btn-play" id="playComp2" data-i18n-play="play" data-i18n-stop="stop" type="button" disabled>▶ Abspielen</button>
+      <span class="hint" data-i18n="cmpHint" style="margin:0">0 % = Original, 100 % = voll komprimiert</span>
     </div>
     <div class="stats">
       <div class="stat"><div class="k" data-i18n="lufsK">Loudness integriert</div><div class="v" id="c-lufs">–</div></div>
@@ -332,10 +332,9 @@
       normABon: 'Normalisierung aktiv ✓',
       normABInfo: 'Normalisierung aktiv: {g} dB auf die komprimierte Mischung – beide klingen gleich laut (gleiche integrierte LUFS).',
       cmph: '4 · Kompression hörbar machen',
-      cmpp: 'Lade eine Datei hoch und erhöhe die Kompression: Die Lautheit (LUFS) steigt, die Dynamik (LRA) sinkt – bei gleichem Sample-Peak. Original und komprimierte Version direkt vergleichen.',
+      cmpp: 'Lade eine Datei hoch und spiele sie ab. Über den Slider stellst du die Kompression ein: Bei 0 % hörst du das Original, bei 100 % die voll komprimierte Version. Lautheit (LUFS) steigt, Dynamik (LRA) sinkt – bei gleichem Sample-Peak.',
+      cmpHint: '0 % = Original, 100 % = voll komprimiert',
       cmpSlider: 'Kompressionsstärke',
-      playOrig: '▶ Original',
-      playCompBtn: '▶ Komprimiert',
       dLufs: 'Veränderung LUFS',
       dLra: 'Veränderung LRA',
       thCb: 'Ein Kompressor senkt laute Stellen ab und hebt danach alles an (Make-up-Gain). Ergebnis: höherer Durchschnittspegel (mehr LUFS) bei gleichem Sample-Peak – aber weniger Dynamik (kleinerer LRA). Genau das ist der „Loudness War": Im Radiozeitalter wurde immer stärker komprimiert, damit Sender lauter wirkten als die Konkurrenz.'
@@ -391,10 +390,9 @@
       normABon: 'Normalization active ✓',
       normABInfo: 'Normalization active: {g} dB applied to the compressed mix – both sound equally loud (same integrated LUFS).',
       cmph: '4 · Making compression audible',
-      cmpp: 'Upload a file and increase the compression: loudness (LUFS) rises, dynamics (LRA) shrink – at the same sample peak. Compare original and compressed version directly.',
+      cmpp: 'Upload a file and play it back. Use the slider to set the compression: at 0 % you hear the original, at 100 % the fully compressed version. Loudness (LUFS) rises, dynamics (LRA) shrink – at the same sample peak.',
+      cmpHint: '0 % = original, 100 % = fully compressed',
       cmpSlider: 'Compression amount',
-      playOrig: '▶ Original',
-      playCompBtn: '▶ Compressed',
       dLufs: 'Δ LUFS',
       dLra: 'Δ LRA',
       thCb: 'A compressor turns down loud parts and then raises everything (make-up gain). Result: higher average level (more LUFS) at the same sample peak – but less dynamics (lower LRA). That is the "loudness war": in the radio era, stations were compressed harder and harder to sound louder than the competition.'
@@ -476,38 +474,45 @@
 
   function compressChannels(chans, amount) {
     var n = chans[0].length;
-    var env = new Float32Array(n);
-    var e = 0, origPeak = 0;
-    for (var i = 0; i < n; i++) {
-      var m = 0;
-      for (var c = 0; c < chans.length; c++) {
-        var a = Math.abs(chans[c][i]);
-        if (a > m) m = a;
-      }
-      if (m > origPeak) origPeak = m;
-      e += (m - e) * (m > e ? 0.05 : 0.005);
-      env[i] = e;
+    var nCh = chans.length;
+    if (amount <= 0) return chans.map(function (ch) { return ch.slice(); });
+    var ratio = 1 + amount * 19;
+    var threshold = -6 - amount * 30;
+    var aA = Math.exp(-1 / (0.005 * SR));
+    var aR = Math.exp(-1 / (0.2 * SR));
+    var win = Math.floor(0.02 * SR);
+    var sumsq = 0;
+    var sm = 0;
+    for (var w = 0; w < win && w < n; w++) {
+      for (var cw = 0; cw < nCh; cw++) sumsq += chans[cw][w] * chans[cw][w];
     }
-    var ref = 0;
-    for (var j = 0; j < n; j++) ref += env[j];
-    ref /= n;
-    var out = chans.map(function (ch) { return ch.slice(); });
-    var g = 1;
+    var out = chans.map(function (ch) { return new Float32Array(n); });
     for (var k = 0; k < n; k++) {
-      var target = Math.min(2.5, Math.pow(ref / Math.max(env[k], 1e-6), amount));
-      g += (target - g) * 0.01;
-      for (var c2 = 0; c2 < chans.length; c2++) out[c2][k] = chans[c2][k] * g;
-    }
-    var peak = 0;
-    for (var p = 0; p < n; p++) {
-      for (var c3 = 0; c3 < out.length; c3++) {
-        var v = Math.abs(out[c3][p]);
-        if (v > peak) peak = v;
+      if (k >= win) {
+        for (var c2 = 0; c2 < nCh; c2++) sumsq -= chans[c2][k - win] * chans[c2][k - win];
       }
+      for (var c3 = 0; c3 < nCh; c3++) sumsq += chans[c3][k] * chans[c3][k];
+      var rms = Math.sqrt(Math.max(sumsq, 0) / (win * nCh));
+      var levelDb = 20 * Math.log10(Math.max(rms, 1e-9));
+      var over = levelDb - threshold;
+      var g = over > 0 ? -over * (1 - 1 / ratio) : 0;
+      if (k === 0) sm = g;
+      var coef = g < sm ? aA : aR;
+      sm += (g - sm) * (1 - coef);
+      var lin = Math.pow(10, sm / 20);
+      for (var c4 = 0; c4 < nCh; c4++) out[c4][k] = chans[c4][k] * lin;
     }
-    var scale = origPeak / Math.max(peak, 1e-9);
+    var target = analyze(chans).integrated + amount * 10;
+    var cur = analyze(out).integrated;
+    var mk = Math.pow(10, (target - cur) / 20);
+    var lim = 0.891;
     for (var q = 0; q < n; q++) {
-      for (var c4 = 0; c4 < out.length; c4++) out[c4][q] *= scale;
+      for (var c6 = 0; c6 < nCh; c6++) {
+        var v = out[c6][q] * mk;
+        if (v > lim) v = lim;
+        if (v < -lim) v = -lim;
+        out[c6][q] = v;
+      }
     }
     return out;
   }
@@ -977,7 +982,6 @@
   bindAudioInput('fileComp2', function (sig, label) {
     compOrig = sig;
     document.getElementById('compInfo').textContent = t('loaded') + label;
-    document.getElementById('playOrig').disabled = false;
     document.getElementById('playComp2').disabled = false;
     updateComp();
   }, document.getElementById('compInfo'));
@@ -987,10 +991,6 @@
     document.getElementById('compAmountVal').textContent = compAmt + ' %';
     clearTimeout(compTimer);
     compTimer = setTimeout(updateComp, 150);
-  });
-  document.getElementById('playOrig').addEventListener('click', function () {
-    var btn = this;
-    togglePlay(btn, function () { if (compOrig) playBuffer(compOrig, btn, null, null, 0); });
   });
   document.getElementById('playComp2').addEventListener('click', function () {
     var btn = this;
