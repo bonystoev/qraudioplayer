@@ -285,7 +285,7 @@
       meterCap: 'Meter-Beschriftung: Der Zeiger zeigt die Momentan-Lautheit (400 ms, K-gewichtet, in LUFS) – während der Wiedergabe an der Playhead-Position, sonst den zuletzt gemessenen Wert.',
       th1b: 'Der Sample-Peak ist der größte digitale Ausschlag (dBFS) – ein Peak-Meter zeigt nur das. LUFS (ITU-R BS.1770) bewertet dagegen die wahrgenommene Lautheit über die Zeit, K-gewichtet. Kompression hebt leise Passagen an und senkt laute – der Mittelwert steigt, der Peak bleibt gleich. Deshalb kann komprimiertes Material bei gleichem Peak lauter wirken.',
       th2b: 'Die Kurven gleicher Lautheit (Fletcher-Munson 1933, heute ISO 226) zeigen: Das Ohr ist bei ca. 1–4 kHz am empfindlichsten, tiefe Töne brauchen deutlich mehr Pegel, um gleich laut zu wirken. Die K-Wegung im LUFS-Meter bildet das ab (Höhenanhebung + RLB-Hochpass). Darum klingt 200 Hz bei −20 dBFS leiser als 1 kHz bei −20 dBFS.',
-      th3b: 'ITU-R BS.1770: Das Signal wird K-gewichtet und in 400-ms-Blöcken (75 % Überlappung) analysiert. Blöcke unter −70 LUFS fallen weg (absolutes Gating), danach Blöcke über 10 LU unter dem Mittelwert (relatives Gating) – der Rest mittelt sich zur integrierten Lautheit. Momentan = 400 ms, Kurzzeit = 3 s. True Peak erfasst Intersample-Peaks (4× Oversampling), wichtig wegen der Interpolation in Codecs.',
+      th3b: 'ITU-R BS.1770: Alle Kanäle werden K-gewichtet und mit Kanalgewichten summiert (L/R/C = 1,0; Surround = 1,41; LFE = 0) – analysiert wird in 400-ms-Blöcken (75 % Überlappung). Blöcke unter −70 LUFS fallen weg (absolutes Gating), danach Blöcke über 10 LU unter dem Mittelwert (relatives Gating) – der Rest mittelt sich zur integrierten Lautheit. Momentan = 400 ms, Kurzzeit = 3 s. True Peak erfasst Intersample-Peaks (4× Oversampling), wichtig wegen der Interpolation in Codecs.',
       th4b: 'Beim Video wird die Tonspur dekodiert und genauso analysiert wie ein Mix. So sieht man z. B., wie Dialog-Passagen und Musik/Atmo sich in der Lautheit abwechseln – und ob die Mischung die Zielwerte einhält. Alles läuft lokal im Browser, die Datei verlässt das Gerät nicht.',
       th5b: 'Broadcast und Streaming unterscheiden sich: TV (EBU R128 / ATSC) nutzt −23/−24 mit True-Peak-Limit; Streaming-Dienste normalisieren selbst (daher −14/−16 LUFS als Ziel – die Plattform senkt lauteres Material ab). Der Normalizer berechnet den nötigen konstanten Gain: Gain = Ziel − gemessen.'
     },
@@ -332,7 +332,7 @@
       meterCap: 'Meter caption: the needle shows momentary loudness (400 ms, K-weighted, in LUFS) – at the playhead position during playback, otherwise the last measured value.',
       th1b: 'Sample peak is the largest digital excursion (dBFS) – a peak meter only shows that. LUFS (ITU-R BS.1770) instead rates perceived loudness over time, K-weighted. Compression raises quiet passages and lowers loud ones – the average rises while the peak stays the same. That is why compressed material can sound louder at the same peak.',
       th2b: 'Equal-loudness contours (Fletcher-Munson 1933, today ISO 226) show that the ear is most sensitive around 1–4 kHz; low tones need much more level to sound equally loud. The K-weighting in a LUFS meter models this (high-frequency shelf + RLB high-pass). That is why 200 Hz at −20 dBFS sounds quieter than 1 kHz at −20 dBFS.',
-      th3b: 'ITU-R BS.1770: the signal is K-weighted and analyzed in 400 ms blocks (75 % overlap). Blocks below −70 LUFS are removed (absolute gating), then blocks more than 10 LU below the average (relative gating) – the remaining blocks average to the integrated loudness. Momentary = 400 ms, short-term = 3 s. True peak captures intersample peaks (4× oversampling), which matters because codecs interpolate between samples.',
+      th3b: 'ITU-R BS.1770: all channels are K-weighted and summed with channel weights (L/R/C = 1.0; surround = 1.41; LFE = 0) – analysis runs in 400 ms blocks (75 % overlap). Blocks below −70 LUFS are removed (absolute gating), then blocks more than 10 LU below the average (relative gating) – the remaining blocks average to the integrated loudness. Momentary = 400 ms, short-term = 3 s. True peak captures intersample peaks (4× oversampling), which matters because codecs interpolate between samples.',
       th4b: 'For video, the audio track is decoded and analyzed exactly like a mix. You can see, for example, how dialogue passages and music/ambience alternate in loudness – and whether the mix meets the targets. Everything runs locally in the browser; the file never leaves the device.',
       th5b: 'Broadcast and streaming differ: TV (EBU R128 / ATSC) targets −23/−24 with a true-peak limit; streaming services normalize themselves (hence −14/−16 LUFS targets – the platform turns louder material down). The normalizer computes the required constant gain: gain = target − measured.'
     }
@@ -398,11 +398,13 @@
   }
 
   function signalFromBuffer(buf) {
-    var data = resample(buf.getChannelData(0), buf.sampleRate);
-    var c = ensureCtx();
-    var playBuf = c.createBuffer(1, data.length, SR);
-    playBuf.getChannelData(0).set(data);
-    return { data: data, buf: playBuf, stats: analyze(data) };
+    var nCh = buf.numberOfChannels;
+    var chans = [];
+    for (var c = 0; c < nCh; c++) chans.push(resample(buf.getChannelData(c), buf.sampleRate));
+    var ac = ensureCtx();
+    var playBuf = ac.createBuffer(nCh, chans[0].length, SR);
+    for (var c2 = 0; c2 < nCh; c2++) playBuf.getChannelData(c2).set(chans[c2]);
+    return { data: chans, buf: playBuf, stats: analyze(chans) };
   }
 
   function loadFile(file, onSig, onErr) {
@@ -474,20 +476,32 @@
     return 20 * Math.log10(Math.max(peak, 1e-9));
   }
 
-  function analyze(data) {
-    var kw = kWeight(data);
+  function analyze(channels) {
+    var W = [1.0, 1.0, 1.0, 0.0, 1.41, 1.41];
+    var kw = channels.map(kWeight);
+    var n = channels[0].length;
     var block = Math.floor(0.4 * SR), hop = Math.floor(0.1 * SR);
     var blocks = [], spBlocks = [];
-    var sp = 0;
-    for (var i = 0; i < data.length; i++) sp = Math.max(sp, Math.abs(data[i]));
-    for (var start = 0; start + block <= kw.length; start += hop) {
+    var sp = 0, tp = -Infinity;
+    for (var c0 = 0; c0 < channels.length; c0++) {
+      var ch = channels[c0];
+      for (var i = 0; i < n; i++) sp = Math.max(sp, Math.abs(ch[i]));
+      tp = Math.max(tp, truePeakDb(ch));
+    }
+    for (var start = 0; start + block <= n; start += hop) {
       var sum = 0, pk = 0;
-      for (var j = start; j < start + block; j++) {
-        sum += kw[j] * kw[j];
-        var a = Math.abs(data[j]);
-        if (a > pk) pk = a;
+      for (var c = 0; c < channels.length; c++) {
+        var w = c < W.length ? W[c] : 1.0;
+        if (w === 0) continue;
+        var s = 0;
+        for (var j = start; j < start + block; j++) {
+          s += kw[c][j] * kw[c][j];
+          var a = Math.abs(channels[c][j]);
+          if (a > pk) pk = a;
+        }
+        sum += w * s / block;
       }
-      blocks.push({ t: (start + block / 2) / SR, l: -0.691 + 10 * Math.log10(Math.max(sum / block, 1e-12)) });
+      blocks.push({ t: (start + block / 2) / SR, l: -0.691 + 10 * Math.log10(Math.max(sum, 1e-12)) });
       spBlocks.push({ t: (start + block / 2) / SR, p: 20 * Math.log10(Math.max(pk, 1e-9)) });
     }
     var gated = blocks.filter(function (b) { return b.l > -70; });
@@ -511,8 +525,8 @@
       integrated: integrated,
       momentary: blocks.length ? blocks[blocks.length - 1].l : -Infinity,
       samplePeak: 20 * Math.log10(Math.max(sp, 1e-9)),
-      truePeak: truePeakDb(data),
-      dur: data.length / SR
+      truePeak: tp,
+      dur: n / SR
     };
   }
 
@@ -595,7 +609,7 @@
     var c = ensureCtx();
     var buf = c.createBuffer(1, data.length, SR);
     buf.getChannelData(0).set(data);
-    return { data: data, buf: buf, stats: analyze(data) };
+    return { data: [data], buf: buf, stats: analyze([data]) };
   }
 
   var builtin = {
