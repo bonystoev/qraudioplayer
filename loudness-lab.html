@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="description" content="Interaktives Loudness-Lab: eigene Audio- und Videobeispiele hochladen und Lautheit (LUFS) über die Zeit analysieren – Pegel vs. Lautheit, K-Wegung, True Peak, Zielwerte nach EBU R128 & Co.">
+  <title>Loudness-Lab – Lautheit (LUFS) interaktiv erklärt</title>
+  <style>
+    :root {
+      --bg: #0b0d12; --panel: #14171f; --panel-2: #1a1e29; --text: #e8eaf0;
+      --muted: #9aa3b2; --line: #262b38; --accent: #6ea8fe; --good: #7fd4a8;
+      --warn: #f2b84b; --bad: #ef6a5e;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; padding: 24px 16px 64px; }
+    main { max-width: 980px; margin: 0 auto; }
+    header.hero { text-align: center; margin-bottom: 28px; position: relative; }
+    header.hero h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); margin: 0 0 8px; }
+    header.hero p { color: var(--muted); margin: 0 auto; max-width: 680px; }
+    .langswitch { position: absolute; top: 0; right: 0; display: flex; gap: 6px; }
+    .lang-btn { background: var(--panel-2); color: var(--muted); border: 1px solid var(--line);
+      border-radius: 8px; padding: 5px 12px; font-size: 0.85rem; cursor: pointer; }
+    .lang-btn.active { color: #0b0d12; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+    section.modul { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+    section.modul h2 { margin: 0 0 6px; font-size: 1.25rem; }
+    section.modul > p { color: var(--muted); margin: 0 0 14px; }
+    .btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+      padding: 9px 16px; font-size: 0.95rem; cursor: pointer; }
+    .btn:hover { border-color: var(--accent); }
+    .btn.playing { background: var(--accent); color: #0b0d12; border-color: var(--accent); font-weight: 600; }
+    .btn.file { font-size: 0.85rem; padding: 7px 12px; cursor: pointer; display: inline-block; }
+    .btn-play { min-width: 190px; text-align: center; }
+    .modul-wrap { display: block; }
+    @media (min-width: 900px) {
+      .modul-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+    }
+    .theory { background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+      border-radius: 10px; padding: 12px 14px; font-size: 0.88rem; color: var(--muted); margin-top: 14px; }
+    .theory h3 { margin: 0 0 6px; font-size: 0.95rem; color: var(--text); }
+    @media (min-width: 900px) { .theory { margin-top: 0; } }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
+    .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+    .stat .k { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat .v { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    canvas { width: 100%; display: block; background: #05070b; border: 1px solid var(--line); border-radius: 10px; }
+    input[type="range"] { accent-color: var(--accent); width: 100%; }
+    .slider-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+    .slider-row label { min-width: 150px; color: var(--muted); font-size: 0.9rem; }
+    .ab { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .slot { background: var(--panel-2); border: 1px dashed var(--line); border-radius: 12px; padding: 14px; }
+    .slot h3 { margin: 0 0 8px; font-size: 1rem; }
+    .slot .fname { font-size: 0.8rem; color: var(--good); word-break: break-all; min-height: 1.2em; display: block; margin-top: 6px; }
+    .slot .row { margin-top: 8px; }
+    video { width: 100%; max-height: 320px; background: #000; border: 1px solid var(--line); border-radius: 10px; display: block; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+    .card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .card h3 { margin: 0 0 4px; font-size: 0.95rem; }
+    .card .target { font-size: 1.3rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .card p { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); }
+    select, input[type="number"] { background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+      border-radius: 8px; padding: 8px 10px; font-size: 0.95rem; }
+    .norm { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 12px; }
+    .norm .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+    .result { font-size: 1.2rem; font-weight: 700; color: var(--good); font-variant-numeric: tabular-nums; }
+    footer { margin-top: 32px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
+    .err { color: var(--bad); font-size: 0.85rem; margin-top: 8px; }
+    @media (max-width: 560px) { .langswitch { position: static; justify-content: center; margin-bottom: 12px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="langswitch" role="group" aria-label="Language / Sprache">
+      <button class="lang-btn" data-lang="de" type="button">DE</button>
+      <button class="lang-btn" data-lang="en" type="button">EN</button>
+    </div>
+    <h1 data-i18n="heroTitle">Loudness-Lab</h1>
+    <p data-i18n="heroText">Lautheit (LUFS) ist nicht dasselbe wie Pegel (dBFS). Lade eigene Audio- oder Videobeispiele hoch und analysiere ihre Lautheit über die Zeit – gemessen nach ITU-R BS.1770 (K-gewichtet, 400-ms-Blöcke, Gating).</p>
+  </header>
+
+  <section class="modul" id="m1">
+    <h2 data-i18n="m1h">1 · Pegel ≠ Lautheit</h2>
+    <p data-i18n="m1p">Lade zwei Versionen derselben Szene hoch: eine <strong>dynamische Mischung</strong> und eine <strong>komprimierte Mischung</strong>. Oft ist der Sample-Peak bei beiden gleich – die komprimierte Version klingt aber deutlich lauter (höheres LUFS).</p>
+    <div class="modul-wrap">
+    <div class="modul-main">
+    <div class="ab">
+      <div class="slot" id="slotDyn">
+        <h3 data-i18n="dynH">Dynamische Mischung</h3>
+        <label class="btn file"><span data-i18n="loadAudio">Audiodatei laden</span><input type="file" id="fileDyn" accept="audio/*" hidden></label>
+        <span class="fname" id="fnameDyn"></span>
+        <div class="row"><button class="btn btn-play" id="playDyn" data-i18n-play="play" data-i18n-stop="stop" type="button" disabled>▶ Abspielen</button></div>
+        <div class="stats">
+          <div class="stat"><div class="k" data-i18n="spK">Sample-Peak</div><div class="v" id="spDyn">–</div></div>
+          <div class="stat"><div class="k" data-i18n="tpK">True Peak (ca.)</div><div class="v" id="tpDyn">–</div></div>
+          <div class="stat"><div class="k" data-i18n="lufsK">Loudness integriert</div><div class="v" id="lufsDyn">–</div></div>
+        </div>
+      </div>
+      <div class="slot" id="slotComp">
+        <h3 data-i18n="compH">Komprimierte Mischung</h3>
+        <label class="btn file"><span data-i18n="loadAudio">Audiodatei laden</span><input type="file" id="fileComp" accept="audio/*" hidden></label>
+        <span class="fname" id="fnameComp"></span>
+        <div class="row"><button class="btn btn-play" id="playComp" data-i18n-play="play" data-i18n-stop="stop" type="button" disabled>▶ Abspielen</button></div>
+        <div class="stats">
+          <div class="stat"><div class="k" data-i18n="spK">Sample-Peak</div><div class="v" id="spComp">–</div></div>
+          <div class="stat"><div class="k" data-i18n="tpK">True Peak (ca.)</div><div class="v" id="tpComp">–</div></div>
+          <div class="stat"><div class="k" data-i18n="lufsK">Loudness integriert</div><div class="v" id="lufsComp">–</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="normAB" type="button" data-i18n="normABoff">B auf A normalisieren (gleiche LUFS)</button>
+      <span class="hint" id="normABInfo" style="margin:0"></span>
+    </div>
+    </div>
+    <aside class="theory">
+      <h3 data-i18n="theoryH">Hintergrund</h3>
+      <div data-i18n-html="th1b">Der Sample-Peak ist der größte digitale Ausschlag (dBFS) – ein Peak-Meter zeigt nur das. LUFS (ITU-R BS.1770) bewertet dagegen die wahrgenommene Lautheit über die Zeit, K-gewichtet. Kompression hebt leise Passagen an und senkt laute – der Mittelwert steigt, der Peak bleibt gleich.</div>
+    </aside>
+    </div>
+  </section>
+
+  <section class="modul" id="m2">
+    <h2 data-i18n="m2h">2 · Gleicher Pegel, ungleiche Lautheit</h2>
+    <p data-i18n="m2p">Unser Gehör hört Mitten (ca. 1–4 kHz) am empfindlichsten – tiefe und sehr hohe Töne brauchen mehr Pegel, um gleich laut zu wirken (Fletcher-Munson). Stelle den 200-Hz-Ton so ein, dass er genauso laut klingt wie der 1-kHz-Referenzton.</p>
+    <div class="modul-wrap">
+    <div class="modul-main">
+    <div class="row">
+      <button class="btn btn-play" data-tone="1000" data-i18n-play="refTone" data-i18n-stop="stop" type="button">▶ Referenzton 1 kHz</button>
+      <button class="btn btn-play" data-tone="200" data-i18n-play="testTone" data-i18n-stop="stop" type="button">▶ Testton 200 Hz</button>
+    </div>
+    <div class="slider-row">
+      <label for="toneLevel" data-i18n="toneLevel">Pegel Testton 200 Hz</label>
+      <input id="toneLevel" type="range" min="-60" max="0" step="0.5" value="-20">
+      <span id="toneLevelVal" style="min-width:64px;font-variant-numeric:tabular-nums">−20.0 dBFS</span>
+    </div>
+    <p class="hint" data-i18n="toneHint">Tipp: Der 200-Hz-Ton braucht typischerweise etwa <strong>+15 bis +20 dB mehr</strong> als der 1-kHz-Ton – genau deshalb bewertet ein LUFS-Meter das Signal mit der K-Wegung, nicht als einfachen Pegel.</p>
+    </div>
+    <aside class="theory">
+      <h3 data-i18n="theoryH">Hintergrund</h3>
+      <div data-i18n-html="th2b">Die Kurven gleicher Lautheit (Fletcher-Munson 1933, heute ISO 226) zeigen: Das Ohr ist bei ca. 1–4 kHz am empfindlichsten, tiefe Töne brauchen deutlich mehr Pegel. Die K-Wegung im LUFS-Meter bildet das ab (Höhenanhebung + RLB-Hochpass).</div>
+    </aside>
+    </div>
+  </section>
+
+  <section class="modul" id="m3">
+    <h2 data-i18n="m3h">3 · Eigenen Mix analysieren – LUFS über die Zeit</h2>
+    <p data-i18n="m3p">Lade einen eigenen Mix hoch (oder nutze die synthetischen Testsignale). Der Graph zeigt die Lautheit über die Zeit: <strong>Momentan (400 ms)</strong>, <strong>Kurzzeit (3 s)</strong>, <strong>Integriert</strong> sowie die Sample-Peak-Hüllkurve. Während der Wiedergabe läuft ein Playhead mit.</p>
+    <div class="modul-wrap">
+    <div class="modul-main">
+    <div class="row">
+      <button class="btn src" data-src="sinus" data-i18n="sinus" type="button">Sinus 1 kHz</button>
+      <button class="btn src" data-src="rauschen" data-i18n="noise" type="button">Rosa Rauschen</button>
+      <label class="btn file"><span data-i18n="loadMix">Eigenen Mix laden</span><input type="file" id="fileMix" accept="audio/*" hidden></label>
+      <span class="hint" id="mixInfo" style="margin:0"></span>
+      <button class="btn btn-play" id="m3play" data-i18n-play="play" data-i18n-stop="stop" type="button">▶ Abspielen</button>
+    </div>
+    <canvas id="meter" height="150" style="height:150px;margin-top:14px"></canvas>
+    <p class="hint" data-i18n="meterCap" style="margin:6px 0 8px">Meter-Beschriftung: Der Zeiger zeigt die Momentan-Lautheit (400 ms, K-gewichtet, in LUFS) – während der Wiedergabe an der Playhead-Position, sonst den zuletzt gemessenen Wert.</p>
+    <canvas id="graph" height="130" style="height:130px;margin-top:8px"></canvas>
+    <div class="stats">
+      <div class="stat"><div class="k" data-i18n="momK">Momentan (400 ms)</div><div class="v" id="r-mom">–</div></div>
+      <div class="stat"><div class="k" data-i18n="stK">Kurzzeit (3 s)</div><div class="v" id="r-st">–</div></div>
+      <div class="stat"><div class="k" data-i18n="intK">Integriert</div><div class="v" id="r-int">–</div></div>
+      <div class="stat"><div class="k" data-i18n="lraK">LRA (Tech 3342)</div><div class="v" id="r-lra">–</div></div>
+      <div class="stat"><div class="k" data-i18n="spK">Sample-Peak</div><div class="v" id="r-sp">–</div></div>
+      <div class="stat"><div class="k" data-i18n="tpK">True Peak (ca.)</div><div class="v" id="r-tp">–</div></div>
+    </div>
+    </div>
+    <aside class="theory">
+      <h3 data-i18n="theoryH">Hintergrund</h3>
+      <div data-i18n-html="th3b">ITU-R BS.1770: Das Signal wird K-gewichtet und in 400-ms-Blöcken (75 % Überlappung) analysiert. Blöcke unter −70 LUFS fallen weg (absolutes Gating), danach Blöcke über 10 LU unter dem Mittelwert (relatives Gating) – der Rest mittelt sich zur integrierten Lautheit. Momentan = 400 ms, Kurzzeit = 3 s. True Peak erfasst Intersample-Peaks (4× Oversampling), wichtig wegen Interpolation in Codecs.</div>
+    </aside>
+    </div>
+  </section>
+
+  <section class="modul" id="mComp">
+    <h2 data-i18n="cmph">4 · Kompression hörbar machen</h2>
+    <p data-i18n="cmpp">Lade eine Datei hoch und erhöhe die Kompression: Die Lautheit (LUFS) steigt, die Dynamik (LRA) sinkt – bei gleichem Sample-Peak. Original und komprimierte Version direkt vergleichen.</p>
+    <div class="modul-wrap">
+    <div class="modul-main">
+    <div class="row">
+      <label class="btn file"><span data-i18n="loadAudio">Audiodatei laden</span><input type="file" id="fileComp2" accept="audio/*" hidden></label>
+      <span class="hint" id="compInfo" style="margin:0"></span>
+    </div>
+    <div class="slider-row">
+      <label for="compAmount" data-i18n="cmpSlider">Kompressionsstärke</label>
+      <input id="compAmount" type="range" min="0" max="100" step="1" value="0">
+      <span id="compAmountVal" style="min-width:48px;font-variant-numeric:tabular-nums">0 %</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn btn-play" id="playComp2" data-i18n-play="play" data-i18n-stop="stop" type="button" disabled>▶ Abspielen</button>
+      <span class="hint" data-i18n="cmpHint" style="margin:0">0 % = Original, 100 % = voll komprimiert</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k" data-i18n="lufsK">Loudness integriert</div><div class="v" id="c-lufs">–</div></div>
+      <div class="stat"><div class="k" data-i18n="lraK">LRA (Tech 3342)</div><div class="v" id="c-lra">–</div></div>
+      <div class="stat"><div class="k" data-i18n="spK">Sample-Peak</div><div class="v" id="c-sp">–</div></div>
+      <div class="stat"><div class="k" data-i18n="dLufs">Veränderung LUFS</div><div class="v" id="c-dlufs">–</div></div>
+      <div class="stat"><div class="k" data-i18n="dLra">Veränderung LRA</div><div class="v" id="c-dlra">–</div></div>
+    </div>
+    </div>
+    <aside class="theory">
+      <h3 data-i18n="theoryH">Hintergrund</h3>
+      <div data-i18n-html="thCb">Ein Kompressor senkt laute Stellen ab und hebt danach alles an (Make-up-Gain). Ergebnis: höherer Durchschnittspegel (mehr LUFS) bei gleichem Sample-Peak – aber weniger Dynamik (kleinerer LRA).</div>
+    </aside>
+    </div>
+  </section>
+
+  <section class="modul" id="m4">
+    <h2 data-i18n="m5h">5 · Video analysieren – Tonspur messen</h2>
+    <p data-i18n="m5p">Lade ein Video hoch: Es wird im Videofenster abgespielt und gleichzeitig wird seine Tonspur analysiert. Der Graph zeigt, wie sich Momentan-, Kurzzeit- und Integriert-Lautheit sowie die Peaks über die Zeit verändern.</p>
+    <div class="modul-wrap">
+    <div class="modul-main">
+    <div class="row">
+      <label class="btn file"><span data-i18n="loadVideo">Video laden</span><input type="file" id="fileVideo" accept="video/*" hidden></label>
+      <span class="hint" id="videoInfo" style="margin:0"></span>
+    </div>
+    <div class="err" id="videoErr"></div>
+    <video id="videoEl" controls playsinline style="margin-top:12px"></video>
+    <canvas id="meterV" height="150" style="height:150px;margin-top:14px"></canvas>
+    <p class="hint" data-i18n="meterCap" style="margin:6px 0 8px">Meter-Beschriftung: Der Zeiger zeigt die Momentan-Lautheit (400 ms, K-gewichtet, in LUFS) – während der Wiedergabe an der Playhead-Position, sonst den zuletzt gemessenen Wert.</p>
+    <canvas id="graphV" height="130" style="height:130px;margin-top:8px"></canvas>
+    <div class="stats">
+      <div class="stat"><div class="k" data-i18n="momK">Momentan (400 ms)</div><div class="v" id="v-mom">–</div></div>
+      <div class="stat"><div class="k" data-i18n="stK">Kurzzeit (3 s)</div><div class="v" id="v-st">–</div></div>
+      <div class="stat"><div class="k" data-i18n="intK">Integriert</div><div class="v" id="v-int">–</div></div>
+      <div class="stat"><div class="k" data-i18n="lraK">LRA (Tech 3342)</div><div class="v" id="v-lra">–</div></div>
+      <div class="stat"><div class="k" data-i18n="spK">Sample-Peak</div><div class="v" id="v-sp">–</div></div>
+      <div class="stat"><div class="k" data-i18n="tpK">True Peak (ca.)</div><div class="v" id="v-tp">–</div></div>
+    </div>
+    </div>
+    <aside class="theory">
+      <h3 data-i18n="theoryH">Hintergrund</h3>
+      <div data-i18n-html="th4b">Beim Video wird die Tonspur dekodiert und genauso analysiert wie ein Mix. So sieht man z. B., wie Dialog-Passagen und Musik/Atmo sich in der Lautheit abwechseln – und ob die Mischung die Zielwerte einhält. Alles lokal im Browser.</div>
+    </aside>
+    </div>
+  </section>
+
+  <section class="modul" id="m5">
+    <h2 data-i18n="m6h">6 · Zielwerte & Normalizer</h2>
+    <p data-i18n="m6p">Je nach Ausspielweg gelten andere Loudness-Zielwerte:</p>
+    <div class="modul-wrap">
+    <div class="modul-main">
+    <div class="cards">
+      <div class="card"><h3 data-i18n="c1h">EBU R128 (TV Europa)</h3><div class="target">−23 LUFS</div><p data-i18n="c1p">±0.5 LU (bzw. ±1 LU live), True Peak ≤ −1 dBTP</p></div>
+      <div class="card"><h3 data-i18n="c2h">ATSC A/85 (TV USA)</h3><div class="target">−24 LKFS</div><p data-i18n="c2p">True Peak ≤ −2 dBTP</p></div>
+      <div class="card"><h3 data-i18n="c3h">Netflix (Dialog)</h3><div class="target">−27 LKFS</div><p data-i18n="c3p">dialog-gated, True Peak ≤ −2 dBTP</p></div>
+      <div class="card"><h3 data-i18n="c4h">YouTube / Spotify</h3><div class="target">−14 LUFS</div><p data-i18n="c4p">Plattform normalisiert zusätzlich</p></div>
+      <div class="card"><h3 data-i18n="c5h">Podcasts</h3><div class="target">−16 LUFS</div><p data-i18n="c5p">üblich −16 LUFS ±1 LU, TP ≤ −1 dBTP</p></div>
+    </div>
+    <div class="norm">
+      <div class="field"><label for="normMeas" data-i18n="measured">Gemessene Loudness (LUFS)</label>
+        <input id="normMeas" type="number" step="0.1" value="-20"></div>
+      <div class="field"><label for="normTarget" data-i18n="target">Zielwert</label>
+        <select id="normTarget">
+          <option value="-23" data-i18n="t1">−23 LUFS (EBU R128)</option>
+          <option value="-24" data-i18n="t2">−24 LKFS (ATSC)</option>
+          <option value="-14" data-i18n="t3">−14 LUFS (Streaming)</option>
+          <option value="-16" data-i18n="t4">−16 LUFS (Podcast)</option>
+        </select></div>
+      <div class="field"><span data-i18n="gain">Benötigter Gain</span><span class="result" id="normOut">+3.0 dB</span></div>
+    </div>
+    <p class="hint" data-i18n="normHint">Der Normalizer verschiebt das gesamte Signal um einen konstanten Gain – Lautheit und Dynamik bleiben im Verhältnis erhalten. Der gemessene Wert wird automatisch aus dem zuletzt analysierten Mix oder Video übernommen.</p>
+    </div>
+    <aside class="theory">
+      <h3 data-i18n="theoryH">Hintergrund</h3>
+      <div data-i18n-html="th5b">Broadcast und Streaming unterscheiden sich: TV (EBU R128 / ATSC) nutzt −23/−24 LU mit True-Peak-Limit; Streaming-Dienste normalisieren selbst (daher −14/−16 LUFS als Ziel – die Plattform senkt lauteres Material ab). Der Normalizer berechnet den nötigen konstanten Gain: Gain = Ziel − gemessen.</div>
+    </aside>
+    </div>
+  </section>
+
+  <footer data-i18n="footer">Sinus und Rauschen werden live im Browser per Web Audio API erzeugt; alle hochgeladenen Audio- und Videodateien werden lokal im Browser analysiert (ITU-R BS.1770: K-Wegung, 400-ms-Blöcke, Gating) und verlassen das Gerät nicht. Werte zu Lernzwecken.</footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var I18N = {
+    de: {
+      heroTitle: 'Loudness-Lab',
+      heroText: 'Lautheit (LUFS) ist nicht dasselbe wie Pegel (dBFS). Lade eigene Audio- oder Videobeispiele hoch und analysiere ihre Lautheit über die Zeit – gemessen nach ITU-R BS.1770 (K-gewichtet, 400-ms-Blöcke, Gating).',
+      m1h: '1 · Pegel ≠ Lautheit',
+      m1p: 'Lade zwei Versionen derselben Szene hoch: eine dynamische Mischung und eine komprimierte Mischung. Oft ist der Sample-Peak bei beiden gleich – die komprimierte Version klingt aber deutlich lauter (höheres LUFS).',
+      dynH: 'Dynamische Mischung',
+      compH: 'Komprimierte Mischung',
+      loadAudio: 'Audiodatei laden',
+      play: '▶ Abspielen',
+      stop: '■ Stopp',
+      loaded: 'Geladen: ',
+      decodeErr: 'Datei konnte nicht dekodiert werden.',
+      spK: 'Sample-Peak', tpK: 'True Peak (ca.)', lufsK: 'Loudness integriert',
+      m2h: '2 · Gleicher Pegel, ungleiche Lautheit',
+      m2p: 'Unser Gehör hört Mitten (ca. 1–4 kHz) am empfindlichsten – tiefe und sehr hohe Töne brauchen mehr Pegel, um gleich laut zu wirken (Fletcher-Munson). Stelle den 200-Hz-Ton so ein, dass er genauso laut klingt wie der 1-kHz-Referenzton.',
+      refTone: '▶ Referenzton 1 kHz', testTone: '▶ Testton 200 Hz',
+      toneLevel: 'Pegel Testton 200 Hz',
+      toneHint: 'Tipp: Der 200-Hz-Ton braucht typischerweise etwa +15 bis +20 dB mehr als der 1-kHz-Ton – genau deshalb bewertet ein LUFS-Meter das Signal mit der K-Wegung, nicht als einfachen Pegel.',
+      m3h: '3 · Eigenen Mix analysieren – LUFS über die Zeit',
+      m3p: 'Lade einen eigenen Mix hoch (oder nutze die synthetischen Testsignale). Der Graph zeigt die Lautheit über die Zeit: Momentan (400 ms), Kurzzeit (3 s), Integriert sowie die Sample-Peak-Hüllkurve. Während der Wiedergabe läuft ein Playhead mit.',
+      sinus: 'Sinus 1 kHz', noise: 'Rosa Rauschen', loadMix: 'Eigenen Mix laden',
+      momK: 'Momentan (400 ms)', stK: 'Kurzzeit (3 s)', intK: 'Integriert',
+      graphIntegrated: 'integriert', graphSamplePeak: 'Sample-Peak',
+      graphMomentary: 'momentan 400 ms', graphShortTerm: 'kurzzeit 3 s',
+      m5h: '5 · Video analysieren – Tonspur messen',
+      m5p: 'Lade ein Video hoch: Es wird im Videofenster abgespielt und gleichzeitig wird seine Tonspur analysiert. Der Graph zeigt, wie sich Momentan-, Kurzzeit- und Integriert-Lautheit sowie die Peaks über die Zeit verändern.',
+      loadVideo: 'Video laden',
+      videoAudioErr: 'Audiospur konnte nicht dekodiert werden – Video wird trotzdem angezeigt.',
+      m6h: '6 · Zielwerte & Normalizer',
+      m6p: 'Je nach Ausspielweg gelten andere Loudness-Zielwerte:',
+      c1h: 'EBU R128 (TV Europa)', c1p: '±0.5 LU (bzw. ±1 LU live), True Peak ≤ −1 dBTP',
+      c2h: 'ATSC A/85 (TV USA)', c2p: 'True Peak ≤ −2 dBTP',
+      c3h: 'Netflix (Dialog)', c3p: 'dialog-gated, True Peak ≤ −2 dBTP',
+      c4h: 'YouTube / Spotify', c4p: 'Plattform normalisiert zusätzlich',
+      c5h: 'Podcasts', c5p: 'üblich −16 LUFS ±1 LU, TP ≤ −1 dBTP',
+      measured: 'Gemessene Loudness (LUFS)', target: 'Zielwert', gain: 'Benötigter Gain',
+      t1: '−23 LUFS (EBU R128)', t2: '−24 LKFS (ATSC)', t3: '−14 LUFS (Streaming)', t4: '−16 LUFS (Podcast)',
+      normHint: 'Der Normalizer verschiebt das gesamte Signal um einen konstanten Gain – Lautheit und Dynamik bleiben im Verhältnis erhalten. Der gemessene Wert wird automatisch aus dem zuletzt analysierten Mix oder Video übernommen.',
+      footer: 'Sinus und Rauschen werden live im Browser per Web Audio API erzeugt; alle hochgeladenen Audio- und Videodateien werden lokal im Browser analysiert (ITU-R BS.1770: K-Wegung, 400-ms-Blöcke, Gating) und verlassen das Gerät nicht. Werte zu Lernzwecken.',
+      theoryH: 'Hintergrund',
+      meterCap: 'Meter-Beschriftung: Der Zeiger zeigt die Momentan-Lautheit (400 ms, K-gewichtet, in LUFS) – während der Wiedergabe an der Playhead-Position, sonst den zuletzt gemessenen Wert.',
+      th1b: 'Der Sample-Peak ist der größte digitale Ausschlag (dBFS) – ein Peak-Meter zeigt nur das. LUFS (ITU-R BS.1770) bewertet dagegen die wahrgenommene Lautheit über die Zeit, K-gewichtet. Kompression hebt leise Passagen an und senkt laute – der Mittelwert steigt, der Peak bleibt gleich. Deshalb kann komprimiertes Material bei gleichem Peak lauter wirken.',
+      th2b: 'Die Kurven gleicher Lautheit (Fletcher-Munson 1933, heute ISO 226) zeigen: Das Ohr ist bei ca. 1–4 kHz am empfindlichsten, tiefe Töne brauchen deutlich mehr Pegel, um gleich laut zu wirken. Die K-Wegung im LUFS-Meter bildet das ab (Höhenanhebung + RLB-Hochpass). Darum klingt 200 Hz bei −20 dBFS leiser als 1 kHz bei −20 dBFS.',
+      th3b: 'ITU-R BS.1770: Alle Kanäle werden K-gewichtet und mit Kanalgewichten summiert (L/R/C = 1,0; Surround = 1,41; LFE = 0) – analysiert wird in 400-ms-Blöcken (75 % Überlappung). Blöcke unter −70 LUFS fallen weg (absolutes Gating), danach Blöcke über 10 LU unter dem Mittelwert (relatives Gating) – der Rest mittelt sich zur integrierten Lautheit. Momentan = 400 ms, Kurzzeit = 3 s. Der LRA (Tech 3342) nutzt die 3-s-Kurzzeitwerte (Gates: −70 LUFS absolut, −20 LU relativ) und bildet P95 − P10. True Peak erfasst Intersample-Peaks (4× Oversampling), wichtig wegen der Interpolation in Codecs.',
+      th4b: 'Beim Video wird die Tonspur dekodiert und genauso analysiert wie ein Mix. So sieht man z. B., wie Dialog-Passagen und Musik/Atmo sich in der Lautheit abwechseln – und ob die Mischung die Zielwerte einhält. Alles läuft lokal im Browser, die Datei verlässt das Gerät nicht.',
+      th5b: 'Broadcast und Streaming unterscheiden sich: TV (EBU R128 / ATSC) nutzt −23/−24 mit True-Peak-Limit; Streaming-Dienste normalisieren selbst (daher −14/−16 LUFS als Ziel – die Plattform senkt lauteres Material ab). Der Normalizer berechnet den nötigen konstanten Gain: Gain = Ziel − gemessen.',
+      lraK: 'LRA (Tech 3342)',
+      normABoff: 'B auf A normalisieren (gleiche LUFS)',
+      normABon: 'Normalisierung aktiv ✓',
+      normABInfo: 'Normalisierung aktiv: {g} dB auf die komprimierte Mischung – beide klingen gleich laut (gleiche integrierte LUFS).',
+      cmph: '4 · Kompression hörbar machen',
+      cmpp: 'Lade eine Datei hoch und spiele sie ab. Über den Slider stellst du die Kompression ein: Bei 0 % hörst du das Original, bei 100 % die voll komprimierte Version. Lautheit (LUFS) steigt, Dynamik (LRA) sinkt – bei gleichem Sample-Peak.',
+      cmpHint: '0 % = Original, 100 % = voll komprimiert',
+      cmpSlider: 'Kompressionsstärke',
+      dLufs: 'Veränderung LUFS',
+      dLra: 'Veränderung LRA',
+      thCb: 'Ein Kompressor senkt laute Stellen ab und hebt danach alles an (Make-up-Gain). Ergebnis: höherer Durchschnittspegel (mehr LUFS) bei gleichem Sample-Peak – aber weniger Dynamik (kleinerer LRA). Genau das ist der „Loudness War": Im Radiozeitalter wurde immer stärker komprimiert, damit Sender lauter wirkten als die Konkurrenz.'
+    },
+    en: {
+      heroTitle: 'Loudness Lab',
+      heroText: 'Loudness (LUFS) is not the same as level (dBFS). Upload your own audio or video examples and analyze their loudness over time – measured per ITU-R BS.1770 (K-weighted, 400 ms blocks, gating).',
+      m1h: '1 · Level ≠ Loudness',
+      m1p: 'Upload two versions of the same scene: a dynamic mix and a compressed mix. Often the sample peak is identical for both – but the compressed version sounds noticeably louder (higher LUFS).',
+      dynH: 'Dynamic mix',
+      compH: 'Compressed mix',
+      loadAudio: 'Load audio file',
+      play: '▶ Play',
+      stop: '■ Stop',
+      loaded: 'Loaded: ',
+      decodeErr: 'File could not be decoded.',
+      spK: 'Sample peak', tpK: 'True peak (approx.)', lufsK: 'Integrated loudness',
+      m2h: '2 · Same level, different loudness',
+      m2p: 'Human hearing is most sensitive around 1–4 kHz – low and very high tones need more level to sound equally loud (Fletcher-Munson). Adjust the 200 Hz tone until it sounds as loud as the 1 kHz reference tone.',
+      refTone: '▶ Reference tone 1 kHz', testTone: '▶ Test tone 200 Hz',
+      toneLevel: 'Level of 200 Hz test tone',
+      toneHint: 'Tip: the 200 Hz tone typically needs about +15 to +20 dB more than the 1 kHz tone – which is exactly why a LUFS meter evaluates the signal with K-weighting instead of plain level.',
+      m3h: '3 · Analyze your own mix – LUFS over time',
+      m3p: 'Upload your own mix (or use the built-in test signals). The graph shows loudness over time: momentary (400 ms), short-term (3 s), integrated, plus the sample-peak envelope. A playhead follows during playback.',
+      sinus: 'Sine 1 kHz', noise: 'Pink noise', loadMix: 'Load own mix',
+      momK: 'Momentary (400 ms)', stK: 'Short-term (3 s)', intK: 'Integrated',
+      graphIntegrated: 'integrated', graphSamplePeak: 'sample peak',
+      graphMomentary: 'momentary 400 ms', graphShortTerm: 'short-term 3 s',
+      m5h: '5 · Analyze video – measure the audio track',
+      m5p: 'Upload a video: it plays in the video window while its audio track is analyzed at the same time. The graph shows how momentary, short-term and integrated loudness as well as the peaks change over time.',
+      loadVideo: 'Load video',
+      videoAudioErr: 'Audio track could not be decoded – the video is still shown.',
+      m6h: '6 · Target values & normalizer',
+      m6p: 'Different distribution channels use different loudness targets:',
+      c1h: 'EBU R128 (TV Europe)', c1p: '±0.5 LU (±1 LU live), true peak ≤ −1 dBTP',
+      c2h: 'ATSC A/85 (TV USA)', c2p: 'True peak ≤ −2 dBTP',
+      c3h: 'Netflix (dialogue)', c3p: 'dialogue-gated, true peak ≤ −2 dBTP',
+      c4h: 'YouTube / Spotify', c4p: 'platform additionally normalizes',
+      c5h: 'Podcasts', c5p: 'commonly −16 LUFS ±1 LU, TP ≤ −1 dBTP',
+      measured: 'Measured loudness (LUFS)', target: 'Target', gain: 'Required gain',
+      t1: '−23 LUFS (EBU R128)', t2: '−24 LKFS (ATSC)', t3: '−14 LUFS (streaming)', t4: '−16 LUFS (podcast)',
+      normHint: 'The normalizer shifts the whole signal by a constant gain – loudness and dynamics keep their relative shape. The measured value is taken automatically from the most recently analyzed mix or video.',
+      footer: 'Sine and noise are generated live in the browser via the Web Audio API; all uploaded audio and video files are analyzed locally in the browser (ITU-R BS.1770: K-weighting, 400 ms blocks, gating) and never leave the device. Values for educational purposes.',
+      theoryH: 'Background',
+      meterCap: 'Meter caption: the needle shows momentary loudness (400 ms, K-weighted, in LUFS) – at the playhead position during playback, otherwise the last measured value.',
+      th1b: 'Sample peak is the largest digital excursion (dBFS) – a peak meter only shows that. LUFS (ITU-R BS.1770) instead rates perceived loudness over time, K-weighted. Compression raises quiet passages and lowers loud ones – the average rises while the peak stays the same. That is why compressed material can sound louder at the same peak.',
+      th2b: 'Equal-loudness contours (Fletcher-Munson 1933, today ISO 226) show that the ear is most sensitive around 1–4 kHz; low tones need much more level to sound equally loud. The K-weighting in a LUFS meter models this (high-frequency shelf + RLB high-pass). That is why 200 Hz at −20 dBFS sounds quieter than 1 kHz at −20 dBFS.',
+      th3b: 'ITU-R BS.1770: all channels are K-weighted and summed with channel weights (L/R/C = 1.0; surround = 1.41; LFE = 0) – analysis runs in 400 ms blocks (75 % overlap). Blocks below −70 LUFS are removed (absolute gating), then blocks more than 10 LU below the average (relative gating) – the remaining blocks average to the integrated loudness. Momentary = 400 ms, short-term = 3 s. LRA (Tech 3342) uses the 3 s short-term values (gates: −70 LUFS absolute, −20 LU relative) and computes P95 − P10. True peak captures intersample peaks (4× oversampling), which matters because codecs interpolate between samples.',
+      th4b: 'For video, the audio track is decoded and analyzed exactly like a mix. You can see, for example, how dialogue passages and music/ambience alternate in loudness – and whether the mix meets the targets. Everything runs locally in the browser; the file never leaves the device.',
+      th5b: 'Broadcast and streaming differ: TV (EBU R128 / ATSC) targets −23/−24 with a true-peak limit; streaming services normalize themselves (hence −14/−16 LUFS targets – the platform turns louder material down). The normalizer computes the required constant gain: gain = target − measured.',
+      lraK: 'LRA (Tech 3342)',
+      normABoff: 'Normalize B to A (same LUFS)',
+      normABon: 'Normalization active ✓',
+      normABInfo: 'Normalization active: {g} dB applied to the compressed mix – both sound equally loud (same integrated LUFS).',
+      cmph: '4 · Making compression audible',
+      cmpp: 'Upload a file and play it back. Use the slider to set the compression: at 0 % you hear the original, at 100 % the fully compressed version. Loudness (LUFS) rises, dynamics (LRA) shrink – at the same sample peak.',
+      cmpHint: '0 % = original, 100 % = fully compressed',
+      cmpSlider: 'Compression amount',
+      dLufs: 'Δ LUFS',
+      dLra: 'Δ LRA',
+      thCb: 'A compressor turns down loud parts and then raises everything (make-up gain). Result: higher average level (more LUFS) at the same sample peak – but less dynamics (lower LRA). That is the "loudness war": in the radio era, stations were compressed harder and harder to sound louder than the competition.'
+    }
+  };
+
+  var LANG = 'de';
+  try { LANG = localStorage.getItem('loudness-lab-lang') || 'de'; } catch (e) {}
+  if (!I18N[LANG]) LANG = 'de';
+  function t(k) { return I18N[LANG][k]; }
+
+  var CONFIG = {
+    dynSrc: '',
+    compSrc: '',
+    mixSrc: '',
+    videoSrc: ''
+  };
+
+  var SR = 48000;
+  var ctx = null;
+  var configTried = false;
+
+  function ensureCtx() {
+    if (!ctx) {
+      try { ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR }); }
+      catch (e) { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    if (!configTried) {
+      configTried = true;
+      loadPreset('fileDyn', 'fnameDyn', CONFIG.dynSrc);
+      loadPreset('fileComp', 'fnameComp', CONFIG.compSrc);
+      loadPreset('fileMix', 'mixInfo', CONFIG.mixSrc);
+      if (CONFIG.videoSrc) loadVideoFromUrl(CONFIG.videoSrc);
+    }
+    return ctx;
+  }
+
+  function resample(data, fromSr) {
+    if (fromSr === SR) return data;
+    var n = Math.max(1, Math.floor(data.length * SR / fromSr));
+    var out = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var pos = i * fromSr / SR;
+      var j = Math.min(Math.floor(pos), data.length - 1);
+      var f = pos - Math.floor(pos);
+      out[i] = data[j] + (data[Math.min(j + 1, data.length - 1)] - data[j]) * f;
+    }
+    return out;
+  }
+
+  function decodeArrayBuffer(ab) {
+    var c = ensureCtx();
+    var copy = ab.slice(0);
+    return new Promise(function (resolve, reject) {
+      var p;
+      try { p = c.decodeAudioData(copy); } catch (e) { p = null; }
+      if (p && p.then) {
+        p.then(function (buf) { resolve(buf); }, reject);
+      } else {
+        c.decodeAudioData(copy, resolve, reject);
+      }
+    });
+  }
+
+  function sigFromChannels(chans) {
+    var ac = ensureCtx();
+    var playBuf = ac.createBuffer(chans.length, chans[0].length, SR);
+    for (var c = 0; c < chans.length; c++) playBuf.getChannelData(c).set(chans[c]);
+    return { data: chans, buf: playBuf, stats: analyze(chans) };
+  }
+
+  function signalFromBuffer(buf) {
+    var nCh = buf.numberOfChannels;
+    var chans = [];
+    for (var c = 0; c < nCh; c++) chans.push(resample(buf.getChannelData(c), buf.sampleRate));
+    return sigFromChannels(chans);
+  }
+
+  function compressChannels(chans, amount) {
+    var n = chans[0].length;
+    var nCh = chans.length;
+    if (amount <= 0) return chans.map(function (ch) { return ch.slice(); });
+    var ratio = 1 + amount * 19;
+    var threshold = -6 - amount * 30;
+    var aA = Math.exp(-1 / (0.005 * SR));
+    var aR = Math.exp(-1 / (0.2 * SR));
+    var win = Math.floor(0.02 * SR);
+    var sumsq = 0;
+    var sm = 0;
+    for (var w = 0; w < win && w < n; w++) {
+      for (var cw = 0; cw < nCh; cw++) sumsq += chans[cw][w] * chans[cw][w];
+    }
+    var out = chans.map(function (ch) { return new Float32Array(n); });
+    for (var k = 0; k < n; k++) {
+      if (k >= win) {
+        for (var c2 = 0; c2 < nCh; c2++) sumsq -= chans[c2][k - win] * chans[c2][k - win];
+      }
+      for (var c3 = 0; c3 < nCh; c3++) sumsq += chans[c3][k] * chans[c3][k];
+      var rms = Math.sqrt(Math.max(sumsq, 0) / (win * nCh));
+      var levelDb = 20 * Math.log10(Math.max(rms, 1e-9));
+      var over = levelDb - threshold;
+      var g = over > 0 ? -over * (1 - 1 / ratio) : 0;
+      if (k === 0) sm = g;
+      var coef = g < sm ? aA : aR;
+      sm += (g - sm) * (1 - coef);
+      var lin = Math.pow(10, sm / 20);
+      for (var c4 = 0; c4 < nCh; c4++) out[c4][k] = chans[c4][k] * lin;
+    }
+    var target = analyze(chans).integrated + amount * 10;
+    var cur = analyze(out).integrated;
+    var mk = Math.pow(10, (target - cur) / 20);
+    var lim = 0.891;
+    for (var q = 0; q < n; q++) {
+      for (var c6 = 0; c6 < nCh; c6++) {
+        var v = out[c6][q] * mk;
+        if (v > lim) v = lim;
+        if (v < -lim) v = -lim;
+        out[c6][q] = v;
+      }
+    }
+    return out;
+  }
+
+  function loadFile(file, onSig, onErr) {
+    var r = new FileReader();
+    r.onload = function () {
+      decodeArrayBuffer(r.result).then(function (buf) {
+        onSig(signalFromBuffer(buf), file.name);
+      }).catch(function () { if (onErr) onErr(); });
+    };
+    r.onerror = function () { if (onErr) onErr(); };
+    r.readAsArrayBuffer(file);
+  }
+
+  function loadPreset(inputId, infoId, src) {
+    if (!src) return;
+    fetch(src)
+      .then(function (r) { if (!r.ok) throw new Error('not found'); return r.arrayBuffer(); })
+      .then(function (ab) {
+        return decodeArrayBuffer(ab).then(function (buf) {
+          if (slotHandlers[inputId]) slotHandlers[inputId](signalFromBuffer(buf), src);
+        });
+      })
+      .catch(function () {});
+  }
+
+  function bindAudioInput(inputId, onSig, onErrEl) {
+    document.getElementById(inputId).addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      loadFile(f, function (sig, name) { onSig(sig, name); }, function () {
+        if (onErrEl) onErrEl.textContent = t('decodeErr');
+      });
+      e.target.value = '';
+    });
+  }
+
+  var slotHandlers = {};
+
+  function Biquad(b, a) {
+    this.b0 = b[0]; this.b1 = b[1]; this.b2 = b[2];
+    this.a1 = a[1]; this.a2 = a[2];
+    this.x1 = 0; this.x2 = 0; this.y1 = 0; this.y2 = 0;
+  }
+  Biquad.prototype.run = function (x) {
+    var y = this.b0 * x + this.b1 * this.x1 + this.b2 * this.x2 - this.a1 * this.y1 - this.a2 * this.y2;
+    this.x2 = this.x1; this.x1 = x; this.y2 = this.y1; this.y1 = y;
+    return y;
+  };
+
+  var K1 = { b: [1.53512485958697, -2.69169618940638, 1.19839281085285], a: [1, -1.69065929318241, 0.73248077421585] };
+  var K2 = { b: [1, -2, 1], a: [1, -1.99004745483398, 0.99007225036621] };
+
+  function kWeight(data) {
+    var f1 = new Biquad(K1.b, K1.a), f2 = new Biquad(K2.b, K2.a);
+    var out = new Float32Array(data.length);
+    for (var i = 0; i < data.length; i++) out[i] = f2.run(f1.run(data[i]));
+    return out;
+  }
+
+  function truePeakDb(data) {
+    var peak = 0;
+    for (var i = 0; i < data.length - 1; i++) {
+      var a = Math.abs(data[i]), b = Math.abs(data[i + 1]);
+      for (var k = 1; k < 4; k++) {
+        var v = Math.abs(a + (b - a) * k / 4);
+        if (v > peak) peak = v;
+      }
+    }
+    return 20 * Math.log10(Math.max(peak, 1e-9));
+  }
+
+  function percentile(arr, p) {
+    var s = arr.slice().sort(function (a, b) { return a - b; });
+    var pos = p / 100 * (s.length - 1);
+    var lo = Math.floor(pos), hi = Math.ceil(pos), f = pos - lo;
+    return s[lo] + (s[hi] - s[lo]) * f;
+  }
+
+  function analyze(channels) {
+    var W = [1.0, 1.0, 1.0, 0.0, 1.41, 1.41];
+    var kw = channels.map(kWeight);
+    var n = channels[0].length;
+    var block = Math.floor(0.4 * SR), hop = Math.floor(0.1 * SR);
+    var blocks = [], spBlocks = [];
+    var sp = 0, tp = -Infinity;
+    for (var c0 = 0; c0 < channels.length; c0++) {
+      var ch = channels[c0];
+      for (var i = 0; i < n; i++) sp = Math.max(sp, Math.abs(ch[i]));
+      tp = Math.max(tp, truePeakDb(ch));
+    }
+    for (var start = 0; start + block <= n; start += hop) {
+      var sum = 0, pk = 0;
+      for (var c = 0; c < channels.length; c++) {
+        var w = c < W.length ? W[c] : 1.0;
+        if (w === 0) continue;
+        var s = 0;
+        for (var j = start; j < start + block; j++) {
+          s += kw[c][j] * kw[c][j];
+          var a = Math.abs(channels[c][j]);
+          if (a > pk) pk = a;
+        }
+        sum += w * s / block;
+      }
+      blocks.push({ t: (start + block / 2) / SR, l: -0.691 + 10 * Math.log10(Math.max(sum, 1e-12)) });
+      spBlocks.push({ t: (start + block / 2) / SR, p: 20 * Math.log10(Math.max(pk, 1e-9)) });
+    }
+    var gated = blocks.filter(function (b) { return b.l > -70; });
+    var absSum = 0;
+    gated.forEach(function (b) { absSum += Math.pow(10, (b.l + 0.691) / 10); });
+    var absL = gated.length ? -0.691 + 10 * Math.log10(Math.max(absSum / gated.length, 1e-12)) : -Infinity;
+    var relThresh = absL - 10;
+    var rel = gated.filter(function (b) { return b.l > relThresh; });
+    var relSum = 0;
+    rel.forEach(function (b) { relSum += Math.pow(10, (b.l + 0.691) / 10); });
+    var integrated = rel.length ? -0.691 + 10 * Math.log10(Math.max(relSum / rel.length, 1e-12)) : -Infinity;
+    var stBlocks = blocks.map(function (b, i) {
+      var vals = [];
+      for (var j = Math.max(0, i - 15); j <= Math.min(blocks.length - 1, i + 15); j++) {
+        if (blocks[j].l > -70 && blocks[j].l > relThresh) vals.push(blocks[j].l);
+      }
+      return { t: b.t, l: vals.length ? vals.reduce(function (a, c) { return a + c; }, 0) / vals.length : -Infinity };
+    });
+    var win = Math.floor(3 * SR), hop3 = Math.floor(0.1 * SR);
+    var sums = new Float64Array(channels.length);
+    for (var c = 0; c < channels.length; c++) {
+      for (var i = 0; i < win && i < n; i++) sums[c] += kw[c][i] * kw[c][i];
+    }
+    var st3 = [];
+    for (var s = 0; s + win <= n; s += hop3) {
+      if (s > 0) {
+        for (var c = 0; c < channels.length; c++) {
+          for (var i = s - hop3; i < s; i++) sums[c] -= kw[c][i] * kw[c][i];
+          for (var j = s + win - hop3; j < s + win; j++) sums[c] += kw[c][j] * kw[c][j];
+        }
+      }
+      var e3 = 0;
+      for (var c2 = 0; c2 < channels.length; c2++) {
+        var w2 = c2 < W.length ? W[c2] : 1.0;
+        if (w2 === 0) continue;
+        e3 += w2 * sums[c2];
+      }
+      st3.push(-0.691 + 10 * Math.log10(Math.max(e3 / win, 1e-12)));
+    }
+    var lra = NaN;
+    var absGated3 = st3.filter(function (l) { return l >= -70; });
+    if (absGated3.length > 10) {
+      var zSum = 0;
+      absGated3.forEach(function (l) { zSum += Math.pow(10, (l + 0.691) / 10); });
+      var absGatedLevel = -0.691 + 10 * Math.log10(zSum / absGated3.length);
+      var g3 = absGated3.filter(function (l) { return l >= absGatedLevel - 20; });
+      if (g3.length > 1) lra = percentile(g3, 95) - percentile(g3, 10);
+    }
+    return {
+      blocks: blocks, stBlocks: stBlocks, spBlocks: spBlocks,
+      integrated: integrated, lra: lra,
+      momentary: blocks.length ? blocks[blocks.length - 1].l : -Infinity,
+      samplePeak: 20 * Math.log10(Math.max(sp, 1e-9)),
+      truePeak: tp,
+      dur: n / SR
+    };
+  }
+
+  function fmt(v, unit) {
+    if (!isFinite(v)) return '–';
+    return (v > 0 ? '+' : '') + v.toFixed(1) + ' ' + unit;
+  }
+
+  function blockAt(blocks, time) {
+    var best = -Infinity;
+    for (var i = 0; i < blocks.length; i++) {
+      if (Math.abs(blocks[i].t - time) <= 0.21 && blocks[i].l > best) best = blocks[i].l;
+    }
+    return best;
+  }
+
+  var current = { src: null, btn: null };
+
+  function stopCurrent() {
+    if (current.src) {
+      var s = current.src;
+      current = { src: null, btn: null };
+      try { s.stop(); } catch (e) {}
+    }
+  }
+
+  function markPlaying(btn) {
+    current = { src: current.src, btn: btn };
+    applyLang();
+  }
+
+  function playBuffer(sig, btn, onTime, onEnd, gainDb, offset) {
+    stopCurrent();
+    var c = ensureCtx();
+    var src = c.createBufferSource();
+    src.buffer = sig.buf;
+    var g = c.createGain();
+    g.gain.value = 0.9 * Math.pow(10, (gainDb || 0) / 20);
+    src.connect(g); g.connect(c.destination);
+    var off = Math.min(Math.max(offset || 0, 0), Math.max(sig.stats.dur - 0.05, 0));
+    var t0 = c.currentTime - off;
+    current = { src: src, btn: btn };
+    src.start(0, off);
+    markPlaying(btn);
+    var raf;
+    (function tick() {
+      if (onTime) onTime(c.currentTime - t0);
+      raf = requestAnimationFrame(tick);
+    })();
+    src.onended = function () {
+      cancelAnimationFrame(raf);
+      if (current.src === src) {
+        current = { src: null, btn: null };
+        markPlaying(null);
+        if (onTime) onTime(sig.stats.dur);
+        if (onEnd) onEnd();
+      }
+    };
+    return src;
+  }
+
+  function togglePlay(btn, startFn) {
+    if (current.btn === btn && current.src) stopCurrent();
+    else startFn();
+  }
+
+  function sine(freq, dur, amp) {
+    var n = Math.floor(SR * dur), out = new Float32Array(n);
+    for (var i = 0; i < n; i++) out[i] = amp * Math.sin(2 * Math.PI * freq * i / SR);
+    return out;
+  }
+
+  function noise(dur, amp) {
+    var n = Math.floor(SR * dur), out = new Float32Array(n), last = 0;
+    for (var i = 0; i < n; i++) {
+      last = last * 0.98 + (Math.random() * 2 - 1) * 0.02;
+      out[i] = amp * last * 8;
+    }
+    return out;
+  }
+
+  function sigFromData(data) {
+    var c = ensureCtx();
+    var buf = c.createBuffer(1, data.length, SR);
+    buf.getChannelData(0).set(data);
+    return { data: [data], buf: buf, stats: analyze([data]) };
+  }
+
+  var builtin = {
+    sinus: function () { return sigFromData(sine(1000, 4, 0.5)); },
+    rauschen: function () { return sigFromData(noise(4, 0.4)); }
+  };
+
+  var viewers = [];
+  function makeViewer(ids) {
+    var v = {
+      meter: document.getElementById(ids.meter),
+      graph: document.getElementById(ids.graph),
+      ids: ids,
+      sig: null, t: 0, playing: false, videoEl: null
+    };
+    viewers.push(v);
+    return v;
+  }
+
+  function setViewerSignal(v, sig, videoEl) {
+    v.sig = sig;
+    v.videoEl = videoEl || null;
+    v.t = 0;
+    v.playing = false;
+    document.getElementById('normMeas').value = isFinite(sig.stats.integrated) ? sig.stats.integrated.toFixed(1) : '';
+    updateNorm();
+  }
+
+  var LMIN = -50, LMAX = 0, PMIN = -60, PMAX = 0;
+
+  function drawViewer(v) {
+    if (v.videoEl) {
+      v.t = v.videoEl.currentTime;
+      v.playing = !v.videoEl.paused && !v.videoEl.ended;
+    }
+    var sig = v.sig;
+    if (!sig) return;
+    var dpr = window.devicePixelRatio || 1;
+
+    var m = v.meter, w = m.clientWidth, h = m.clientHeight;
+    if (m.width !== w * dpr) { m.width = w * dpr; m.height = h * dpr; }
+    var g = m.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    function x(l) { return (l - LMIN) / (LMAX - LMIN) * w; }
+    for (var l = LMIN; l <= LMAX; l += 5) {
+      g.strokeStyle = l % 10 === 0 ? '#3a4152' : '#232837';
+      g.beginPath(); g.moveTo(x(l), 20); g.lineTo(x(l), h - 10); g.stroke();
+      if (l % 10 === 0) { g.fillStyle = '#9aa3b2'; g.font = '10px system-ui'; g.fillText(l + '', x(l) - 6, 14); }
+    }
+    g.fillStyle = '#9aa3b2'; g.fillText('LUFS', w - 34, 14);
+    var mom = v.playing ? blockAt(sig.stats.blocks, v.t) : sig.stats.momentary;
+    if (isFinite(mom)) {
+      var mx = x(Math.max(LMIN, Math.min(LMAX, mom)));
+      g.strokeStyle = '#6ea8fe'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(mx, 20); g.lineTo(mx, h - 10); g.stroke();
+      g.lineWidth = 1;
+    }
+
+    var gc = v.graph, gw = gc.clientWidth, gh = gc.clientHeight;
+    if (gc.width !== gw * dpr) { gc.width = gw * dpr; gc.height = gh * dpr; }
+    var g2 = gc.getContext('2d');
+    g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g2.clearRect(0, 0, gw, gh);
+    var dur = sig.stats.dur;
+    function gx(tt) { return tt / dur * gw; }
+    function gy(l) { return gh - 6 - (Math.max(LMIN, Math.min(LMAX, l)) - LMIN) / (LMAX - LMIN) * (gh - 14); }
+    function gp(p) { return gh - 6 - (Math.max(PMIN, Math.min(PMAX, p)) - PMIN) / (PMAX - PMIN) * (gh - 14); }
+    g2.strokeStyle = '#2a3040';
+    for (var pl = LMIN; pl <= LMAX; pl += 10) {
+      g2.beginPath(); g2.moveTo(0, gy(pl)); g2.lineTo(gw, gy(pl)); g2.stroke();
+    }
+    if (isFinite(sig.stats.integrated)) {
+      g2.strokeStyle = '#7fd4a8'; g2.setLineDash([5, 4]);
+      g2.beginPath(); g2.moveTo(0, gy(sig.stats.integrated)); g2.lineTo(gw, gy(sig.stats.integrated)); g2.stroke();
+      g2.setLineDash([]);
+      g2.fillStyle = '#7fd4a8'; g2.font = '10px system-ui';
+      g2.fillText(t('graphIntegrated') + ' ' + sig.stats.integrated.toFixed(1) + ' LUFS', 6, gy(sig.stats.integrated) - 4);
+    }
+    g2.strokeStyle = '#f2b84b';
+    g2.beginPath();
+    sig.stats.spBlocks.forEach(function (b, i) {
+      var px = gx(b.t), py = gp(b.p);
+      if (i === 0) g2.moveTo(px, py); else g2.lineTo(px, py);
+    });
+    g2.stroke();
+    g2.fillStyle = '#f2b84b'; g2.fillText(t('graphSamplePeak'), 6, 12);
+    g2.strokeStyle = '#b48cf2'; g2.lineWidth = 2;
+    g2.beginPath();
+    var started = false;
+    sig.stats.stBlocks.forEach(function (b) {
+      if (!isFinite(b.l)) return;
+      var px = gx(b.t), py = gy(b.l);
+      if (!started) { g2.moveTo(px, py); started = true; } else g2.lineTo(px, py);
+    });
+    g2.stroke();
+    g2.strokeStyle = '#6ea8fe'; g2.lineWidth = 1.5;
+    g2.beginPath();
+    sig.stats.blocks.forEach(function (b, i) {
+      var px = gx(b.t), py = gy(b.l);
+      if (i === 0) g2.moveTo(px, py); else g2.lineTo(px, py);
+    });
+    g2.stroke();
+    g2.lineWidth = 1;
+    g2.fillStyle = '#6ea8fe'; g2.fillText(t('graphMomentary'), gw - 120, 12);
+    g2.fillStyle = '#b48cf2'; g2.fillText(t('graphShortTerm'), gw - 120, 24);
+    if (v.playing || v.t > 0) {
+      g2.strokeStyle = '#e8eaf0';
+      g2.beginPath(); g2.moveTo(gx(Math.min(v.t, dur)), 4); g2.lineTo(gx(Math.min(v.t, dur)), gh - 4); g2.stroke();
+    }
+
+    var st = v.playing ? blockAt(sig.stats.stBlocks, v.t) : (sig.stats.stBlocks.length ? sig.stats.stBlocks[sig.stats.stBlocks.length - 1].l : -Infinity);
+    document.getElementById(v.ids.mom).textContent = fmt(v.playing ? mom : sig.stats.momentary, 'LUFS');
+    document.getElementById(v.ids.st).textContent = fmt(v.playing ? st : (sig.stats.stBlocks.length ? sig.stats.stBlocks[sig.stats.stBlocks.length - 1].l : -Infinity), 'LUFS');
+    document.getElementById(v.ids.int).textContent = fmt(sig.stats.integrated, 'LUFS');
+    document.getElementById(v.ids.lra).textContent = isFinite(sig.stats.lra) ? sig.stats.lra.toFixed(1) + ' LU' : '–';
+    document.getElementById(v.ids.sp).textContent = fmt(sig.stats.samplePeak, 'dBFS');
+    document.getElementById(v.ids.tp).textContent = fmt(sig.stats.truePeak, 'dBTP');
+  }
+
+  function frame() {
+    viewers.forEach(drawViewer);
+    requestAnimationFrame(frame);
+  }
+
+  var vMix = makeViewer({ meter: 'meter', graph: 'graph', mom: 'r-mom', st: 'r-st', int: 'r-int', lra: 'r-lra', sp: 'r-sp', tp: 'r-tp' });
+  var vVid = makeViewer({ meter: 'meterV', graph: 'graphV', mom: 'v-mom', st: 'v-st', int: 'v-int', lra: 'v-lra', sp: 'v-sp', tp: 'v-tp' });
+
+  var mixSig = null;
+
+  function setMixSig(sig, label) {
+    mixSig = sig;
+    vMix.playing = false;
+    setViewerSignal(vMix, sig);
+    if (label) document.getElementById('mixInfo').textContent = t('loaded') + label;
+  }
+
+  slotHandlers.fileMix = function (sig, label) { setMixSig(sig, label); };
+  bindAudioInput('fileMix', function (sig, label) { setMixSig(sig, label); }, document.getElementById('mixInfo'));
+
+  document.querySelectorAll('.src').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.src').forEach(function (o) { o.classList.remove('active'); });
+      b.classList.add('active');
+      document.getElementById('mixInfo').textContent = '';
+      setMixSig(builtin[b.dataset.src](), null);
+    });
+  });
+
+  document.getElementById('m3play').addEventListener('click', function () {
+    var btn = this;
+    togglePlay(btn, function () {
+      if (!mixSig) setMixSig(builtin.sinus(), null);
+      vMix.playing = true;
+      playBuffer(mixSig, btn, function (tt) { vMix.t = tt; }, function () { vMix.playing = false; });
+    });
+  });
+
+  function fillSlot(prefix, sig) {
+    document.getElementById('sp' + prefix).textContent = fmt(sig.stats.samplePeak, 'dBFS');
+    document.getElementById('tp' + prefix).textContent = fmt(sig.stats.truePeak, 'dBTP');
+    document.getElementById('lufs' + prefix).textContent = fmt(sig.stats.integrated, 'LUFS');
+  }
+
+  var dynSig = null, compSig = null;
+  slotHandlers.fileDyn = function (sig, label) {
+    dynSig = sig;
+    document.getElementById('fnameDyn').textContent = label;
+    document.getElementById('playDyn').disabled = false;
+    fillSlot('Dyn', sig);
+    updateNormAB();
+  };
+  slotHandlers.fileComp = function (sig, label) {
+    compSig = sig;
+    document.getElementById('fnameComp').textContent = label;
+    document.getElementById('playComp').disabled = false;
+    fillSlot('Comp', sig);
+    updateNormAB();
+  };
+  bindAudioInput('fileDyn', function (sig, label) { slotHandlers.fileDyn(sig, label); }, document.getElementById('fnameDyn'));
+  bindAudioInput('fileComp', function (sig, label) { slotHandlers.fileComp(sig, label); }, document.getElementById('fnameComp'));
+
+  document.getElementById('playDyn').addEventListener('click', function () {
+    var btn = this;
+    togglePlay(btn, function () { if (dynSig) playBuffer(dynSig, btn, null, null); });
+  });
+  document.getElementById('playComp').addEventListener('click', function () {
+    var btn = this;
+    togglePlay(btn, function () {
+      if (compSig) playBuffer(compSig, btn, null, null, normAB ? normABGain() : 0);
+    });
+  });
+
+  var normAB = false;
+  function normABGain() {
+    if (dynSig && compSig && isFinite(dynSig.stats.integrated) && isFinite(compSig.stats.integrated)) {
+      return dynSig.stats.integrated - compSig.stats.integrated;
+    }
+    return 0;
+  }
+  function updateNormAB() {
+    document.getElementById('normAB').textContent = t(normAB ? 'normABon' : 'normABoff');
+    var g = normABGain();
+    document.getElementById('normABInfo').textContent =
+      normAB && dynSig && compSig ? t('normABInfo').replace('{g}', (g > 0 ? '+' : '') + g.toFixed(1)) : '';
+  }
+  document.getElementById('normAB').addEventListener('click', function () {
+    normAB = !normAB;
+    updateNormAB();
+  });
+
+  var compOrig = null, compMade = null, compAmt = 0, compTimer = null, compPlayPos = 0;
+  function updateComp() {
+    if (!compOrig) return;
+    compMade = sigFromChannels(compressChannels(compOrig.data, compAmt / 100));
+    var s = compMade.stats, o = compOrig.stats;
+    var btn = document.getElementById('playComp2');
+    if (current.btn === btn && current.src) playBuffer(compMade, btn, function (tt) { compPlayPos = tt; }, null, 0, compPlayPos);
+    document.getElementById('c-lufs').textContent = fmt(s.integrated, 'LUFS');
+    document.getElementById('c-lra').textContent = isFinite(s.lra) ? s.lra.toFixed(1) + ' LU' : '–';
+    document.getElementById('c-sp').textContent = fmt(s.samplePeak, 'dBFS');
+    document.getElementById('c-dlufs').textContent = fmt(s.integrated - o.integrated, 'LU');
+    document.getElementById('c-dlra').textContent = (isFinite(s.lra) && isFinite(o.lra)) ? fmt(s.lra - o.lra, 'LU') : '–';
+  }
+  bindAudioInput('fileComp2', function (sig, label) {
+    compOrig = sig;
+    document.getElementById('compInfo').textContent = t('loaded') + label;
+    document.getElementById('playComp2').disabled = false;
+    updateComp();
+  }, document.getElementById('compInfo'));
+  var compSlider = document.getElementById('compAmount');
+  compSlider.addEventListener('input', function () {
+    compAmt = parseInt(compSlider.value, 10);
+    document.getElementById('compAmountVal').textContent = compAmt + ' %';
+    clearTimeout(compTimer);
+    compTimer = setTimeout(updateComp, 150);
+  });
+  document.getElementById('playComp2').addEventListener('click', function () {
+    var btn = this;
+    togglePlay(btn, function () {
+      if (compMade) {
+        compPlayPos = 0;
+        playBuffer(compMade, btn, function (tt) { compPlayPos = tt; }, null, 0, 0);
+      }
+    });
+  });
+
+  function loadVideoFile(file) {
+    var video = document.getElementById('videoEl');
+    document.getElementById('videoErr').textContent = '';
+    video.src = URL.createObjectURL(file);
+    document.getElementById('videoInfo').textContent = t('loaded') + file.name;
+    loadFile(file, function (sig) {
+      setViewerSignal(vVid, sig, video);
+    }, function () {
+      document.getElementById('videoErr').textContent = t('videoAudioErr');
+    });
+  }
+
+  function loadVideoFromUrl(url) {
+    var video = document.getElementById('videoEl');
+    video.src = url;
+    document.getElementById('videoInfo').textContent = t('loaded') + url;
+    fetch(url)
+      .then(function (r) { if (!r.ok) throw new Error('not found'); return r.arrayBuffer(); })
+      .then(function (ab) { return decodeArrayBuffer(ab); })
+      .then(function (buf) { setViewerSignal(vVid, signalFromBuffer(buf), video); })
+      .catch(function () {
+        document.getElementById('videoErr').textContent = t('videoAudioErr');
+      });
+  }
+
+  document.getElementById('fileVideo').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) loadVideoFile(f);
+    e.target.value = '';
+  });
+
+  var tl = document.getElementById('toneLevel');
+  tl.addEventListener('input', function () {
+    document.getElementById('toneLevelVal').textContent = parseFloat(tl.value).toFixed(1).replace('-', '−') + ' dBFS';
+  });
+  document.querySelectorAll('[data-tone]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var btn = b;
+      togglePlay(btn, function () {
+        var level = parseFloat(tl.value);
+        var amp = Math.min(0.9, Math.pow(10, level / 20));
+        playBuffer(sigFromData(sine(parseInt(b.dataset.tone, 10), 2, amp)), btn, null, null);
+      });
+    });
+  });
+
+  function updateNorm() {
+    var meas = parseFloat(document.getElementById('normMeas').value);
+    var target = parseFloat(document.getElementById('normTarget').value);
+    if (isNaN(meas) || isNaN(target)) { document.getElementById('normOut').textContent = '–'; return; }
+    var gain = target - meas;
+    document.getElementById('normOut').textContent = (gain > 0 ? '+' : '') + gain.toFixed(1) + ' dB';
+  }
+  document.getElementById('normMeas').addEventListener('input', updateNorm);
+  document.getElementById('normTarget').addEventListener('change', updateNorm);
+
+  function applyLang() {
+    document.documentElement.lang = LANG;
+    document.title = LANG === 'de'
+      ? 'Loudness-Lab – Lautheit (LUFS) interaktiv erklärt'
+      : 'Loudness Lab – understanding loudness (LUFS) interactively';
+    document.querySelectorAll('[data-i18n], [data-i18n-html]').forEach(function (el) {
+      var k = el.dataset.i18n || el.dataset.i18nHtml;
+      if (I18N[LANG][k] !== undefined) el.innerHTML = I18N[LANG][k];
+    });
+    document.querySelectorAll('.btn-play').forEach(function (b) {
+      var playing = current.btn === b && !!current.src;
+      var k = playing ? b.dataset.i18nStop : b.dataset.i18nPlay;
+      if (k && I18N[LANG][k] !== undefined) b.textContent = I18N[LANG][k];
+    });
+    document.querySelectorAll('.lang-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.lang === LANG);
+    });
+    updateNormAB();
+  }
+
+  function setLang(l) {
+    if (!I18N[l]) return;
+    LANG = l;
+    try { localStorage.setItem('loudness-lab-lang', l); } catch (e) {}
+    applyLang();
+  }
+  document.querySelectorAll('.lang-btn').forEach(function (b) {
+    b.addEventListener('click', function () { setLang(b.dataset.lang); });
+  });
+
+  updateNorm();
+  applyLang();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

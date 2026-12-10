@@ -11,6 +11,7 @@ Flow: a visitor scans a QR code → lands on this page → audio player on the s
 - `analytics.php` – optional analytics endpoint for play-button clicks and listening time (PHP)
 - `assets/audio.wav` – demo audio (placeholder, please replace!)
 - `assets/cover.svg` – demo cover (placeholder, please replace!)
+- `loudness-lab.html` – standalone interactive lab page for teaching loudness (LUFS), designed for user-supplied examples (no dependencies, all analysis runs locally in the browser per ITU-R BS.1770), with a DE/EN language switch (persisted in localStorage): (1) A/B upload of a dynamic vs. compressed mix with sample/true peak and integrated LUFS, plus optional loudness normalization of B to A, (2) equal-loudness sine tones, (3) upload any mix and analyze loudness over time (momentary 400 ms, short-term 3 s, integrated, LRA per EBU Tech 3342, sample-peak envelope) with a live meter and graph, (4) compression demo on your own file: slider re-renders compressed vs. original (LUFS up, LRA down at equal sample peak), (5) upload a video: playback in a video window with the audio track analyzed and visualized over time, (6) target values (EBU R128, ATSC, Netflix, streaming, podcast) and a normalizer calculator. Every play button toggles play/stop. Optional fixed example files via `CONFIG` at the top of the script (`dynSrc`, `compSrc`, `mixSrc`, `videoSrc`)
 - `analytics-logs/` – log directory for analytics (must be writable by the web server)
 
 ## Customize
