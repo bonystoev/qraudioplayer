@@ -583,8 +583,9 @@
 
   function percentile(arr, p) {
     var s = arr.slice().sort(function (a, b) { return a - b; });
-    var idx = Math.min(s.length - 1, Math.max(0, Math.round(p / 100 * (s.length - 1))));
-    return s[idx];
+    var pos = p / 100 * (s.length - 1);
+    var lo = Math.floor(pos), hi = Math.ceil(pos), f = pos - lo;
+    return s[lo] + (s[hi] - s[lo]) * f;
   }
 
   function analyze(channels) {
@@ -631,19 +632,20 @@
       }
       return { t: b.t, l: vals.length ? vals.reduce(function (a, c) { return a + c; }, 0) / vals.length : -Infinity };
     });
-    var absGated = blocks.filter(function (b) { return b.l > -70; });
-    var st3 = absGated.map(function (b) {
+    var st3 = blocks.map(function (b) {
       var vals = [];
-      for (var j = 0; j < absGated.length; j++) {
-        if (Math.abs(absGated[j].t - b.t) <= 1.5) vals.push(absGated[j].l);
+      for (var j = 0; j < blocks.length; j++) {
+        if (Math.abs(blocks[j].t - b.t) <= 1.5) vals.push(blocks[j].l);
       }
       return vals.length ? vals.reduce(function (a, c) { return a + c; }, 0) / vals.length : -Infinity;
     });
     var lra = NaN;
-    var st3g = st3.filter(function (l) { return l > -70; });
-    if (st3g.length > 10) {
-      var mean3 = st3g.reduce(function (a, b) { return a + b; }, 0) / st3g.length;
-      var g3 = st3g.filter(function (l) { return l > mean3 - 20; });
+    var absGated3 = st3.filter(function (l) { return l >= -70; });
+    if (absGated3.length > 10) {
+      var zSum = 0;
+      absGated3.forEach(function (l) { zSum += Math.pow(10, (l + 0.691) / 10); });
+      var absGatedLevel = -0.691 + 10 * Math.log10(zSum / absGated3.length);
+      var g3 = absGated3.filter(function (l) { return l >= absGatedLevel - 20; });
       if (g3.length > 1) lra = percentile(g3, 95) - percentile(g3, 10);
     }
     return {
