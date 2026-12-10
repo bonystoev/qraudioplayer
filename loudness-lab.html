@@ -632,13 +632,27 @@
       }
       return { t: b.t, l: vals.length ? vals.reduce(function (a, c) { return a + c; }, 0) / vals.length : -Infinity };
     });
-    var st3 = blocks.map(function (b) {
-      var vals = [];
-      for (var j = 0; j < blocks.length; j++) {
-        if (Math.abs(blocks[j].t - b.t) <= 1.5) vals.push(blocks[j].l);
+    var win = Math.floor(3 * SR), hop3 = Math.floor(0.1 * SR);
+    var sums = new Float64Array(channels.length);
+    for (var c = 0; c < channels.length; c++) {
+      for (var i = 0; i < win && i < n; i++) sums[c] += kw[c][i] * kw[c][i];
+    }
+    var st3 = [];
+    for (var s = 0; s + win <= n; s += hop3) {
+      if (s > 0) {
+        for (var c = 0; c < channels.length; c++) {
+          for (var i = s - hop3; i < s; i++) sums[c] -= kw[c][i] * kw[c][i];
+          for (var j = s + win - hop3; j < s + win; j++) sums[c] += kw[c][j] * kw[c][j];
+        }
       }
-      return vals.length ? vals.reduce(function (a, c) { return a + c; }, 0) / vals.length : -Infinity;
-    });
+      var e3 = 0;
+      for (var c2 = 0; c2 < channels.length; c2++) {
+        var w2 = c2 < W.length ? W[c2] : 1.0;
+        if (w2 === 0) continue;
+        e3 += w2 * sums[c2];
+      }
+      st3.push(-0.691 + 10 * Math.log10(Math.max(e3 / win, 1e-12)));
+    }
     var lra = NaN;
     var absGated3 = st3.filter(function (l) { return l >= -70; });
     if (absGated3.length > 10) {
