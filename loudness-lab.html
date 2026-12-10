@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0d12">
-  <meta name="description" content="Interaktives Loudness-Lab: Lautheit (LUFS) verstehen und messen – Pegel vs. Lautheit, K-Wegung, Loudness War, Zielwerte nach EBU R128 & Co.">
+  <meta name="description" content="Interaktives Loudness-Lab: eigene Audio- und Videobeispiele hochladen und Lautheit (LUFS) über die Zeit analysieren – Pegel vs. Lautheit, K-Wegung, True Peak, Zielwerte nach EBU R128 & Co.">
   <title>Loudness-Lab – Lautheit (LUFS) interaktiv erklärt</title>
   <style>
     :root {
@@ -18,7 +18,7 @@
     main { max-width: 980px; margin: 0 auto; }
     header.hero { text-align: center; margin-bottom: 28px; }
     header.hero h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); margin: 0 0 8px; }
-    header.hero p { color: var(--muted); margin: 0 auto; max-width: 660px; }
+    header.hero p { color: var(--muted); margin: 0 auto; max-width: 680px; }
     section.modul { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
     section.modul h2 { margin: 0 0 6px; font-size: 1.25rem; }
     section.modul > p { color: var(--muted); margin: 0 0 14px; }
@@ -26,7 +26,7 @@
       padding: 9px 16px; font-size: 0.95rem; cursor: pointer; }
     .btn:hover { border-color: var(--accent); }
     .btn.playing { background: var(--accent); color: #0b0d12; border-color: var(--accent); font-weight: 600; }
-    .btn.file { font-size: 0.85rem; padding: 7px 12px; cursor: pointer; }
+    .btn.file { font-size: 0.85rem; padding: 7px 12px; cursor: pointer; display: inline-block; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
     .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
@@ -36,6 +36,12 @@
     input[type="range"] { accent-color: var(--accent); width: 100%; }
     .slider-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
     .slider-row label { min-width: 150px; color: var(--muted); font-size: 0.9rem; }
+    .ab { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .slot { background: var(--panel-2); border: 1px dashed var(--line); border-radius: 12px; padding: 14px; }
+    .slot h3 { margin: 0 0 8px; font-size: 1rem; }
+    .slot .fname { font-size: 0.8rem; color: var(--good); word-break: break-all; min-height: 1.2em; display: block; margin-top: 6px; }
+    .slot .row { margin-top: 8px; }
+    video { width: 100%; max-height: 320px; background: #000; border: 1px solid var(--line); border-radius: 10px; display: block; }
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
     .card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
     .card h3 { margin: 0 0 4px; font-size: 0.95rem; }
@@ -48,30 +54,45 @@
     .result { font-size: 1.2rem; font-weight: 700; color: var(--good); font-variant-numeric: tabular-nums; }
     footer { margin-top: 32px; text-align: center; color: var(--muted); font-size: 0.8rem; }
     .hint { font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
+    .err { color: var(--bad); font-size: 0.85rem; margin-top: 8px; }
   </style>
 </head>
 <body>
 <main>
   <header class="hero">
     <h1>Loudness-Lab</h1>
-    <p>Lautheit (LUFS) ist nicht dasselbe wie Pegel (dBFS). Dieses interaktive Lab zeigt hör- und sichtbar,
-       wie Lautheit gemessen wird, warum „lauter gedreht“ nicht „besser“ bedeutet – und welche Zielwerte
-       für Broadcast und Streaming gelten.</p>
+    <p>Lautheit (LUFS) ist nicht dasselbe wie Pegel (dBFS). Lade eigene Audio- oder Videobeispiele hoch und
+       analysiere ihre Lautheit über die Zeit – gemessen nach ITU-R BS.1770 (K-gewichtet, 400-ms-Blöcke, Gating).</p>
   </header>
 
   <section class="modul" id="m1">
     <h2>1 · Pegel ≠ Lautheit</h2>
-    <p>Zwei Musik-Loops mit <strong>exakt gleichem Sample-Peak (−1 dBFS)</strong> – aber der komprimierte klingt
-       deutlich lauter. Der Peak-Meter sieht bei beiden gleich aus, das Ohr hört einen Unterschied.</p>
-    <div class="row">
-      <button class="btn" data-play="dyn" type="button">▶ Dynamisch abspielen</button>
-      <button class="btn" data-play="comp" type="button">▶ Komprimiert abspielen</button>
-    </div>
-    <div class="stats">
-      <div class="stat"><div class="k">Variante</div><div class="v" id="m1-which">–</div></div>
-      <div class="stat"><div class="k">Sample-Peak</div><div class="v" id="m1-peak">–</div></div>
-      <div class="stat"><div class="k">True Peak (ca.)</div><div class="v" id="m1-tp">–</div></div>
-      <div class="stat"><div class="k">Loudness integriert</div><div class="v" id="m1-lufs">–</div></div>
+    <p>Lade zwei Versionen derselben Szene hoch: eine <strong>dynamische Mischung</strong> und eine
+       <strong>komprimierte Mischung</strong>. Oft ist der Sample-Peak bei beiden gleich – die komprimierte
+       Version klingt aber deutlich lauter (höheres LUFS).</p>
+    <div class="ab">
+      <div class="slot" id="slotDyn">
+        <h3>Dynamische Mischung</h3>
+        <label class="btn file">Audiodatei laden<input type="file" id="fileDyn" accept="audio/*" hidden></label>
+        <span class="fname" id="fnameDyn"></span>
+        <div class="row"><button class="btn" id="playDyn" type="button" disabled>▶ Abspielen</button></div>
+        <div class="stats">
+          <div class="stat"><div class="k">Sample-Peak</div><div class="v" id="spDyn">–</div></div>
+          <div class="stat"><div class="k">True Peak (ca.)</div><div class="v" id="tpDyn">–</div></div>
+          <div class="stat"><div class="k">Loudness integriert</div><div class="v" id="lufsDyn">–</div></div>
+        </div>
+      </div>
+      <div class="slot" id="slotComp">
+        <h3>Komprimierte Mischung</h3>
+        <label class="btn file">Audiodatei laden<input type="file" id="fileComp" accept="audio/*" hidden></label>
+        <span class="fname" id="fnameComp"></span>
+        <div class="row"><button class="btn" id="playComp" type="button" disabled>▶ Abspielen</button></div>
+        <div class="stats">
+          <div class="stat"><div class="k">Sample-Peak</div><div class="v" id="spComp">–</div></div>
+          <div class="stat"><div class="k">True Peak (ca.)</div><div class="v" id="tpComp">–</div></div>
+          <div class="stat"><div class="k">Loudness integriert</div><div class="v" id="lufsComp">–</div></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -93,24 +114,19 @@
   </section>
 
   <section class="modul" id="m3">
-    <h2>3 · LUFS live messen</h2>
-    <p>Wähle ein Signal und spiele es ab. Das Meter zeigt Momentan (400 ms), Kurzzeit (3 s) und Integriert
-       (ITU-R BS.1770, K-gewichtet, gated) sowie Sample- und True-Peak. Für <strong>Sprache</strong> und
-       <strong>Musik</strong> kannst du eigene Audiodateien laden – die Sinus-Testtöne und das Rauschen bleiben synthetisch.</p>
-    <div class="row" id="srcRow">
+    <h2>3 · Eigenen Mix analysieren – LUFS über die Zeit</h2>
+    <p>Lade einen eigenen Mix hoch (oder nutze die synthetischen Testsignale). Der Graph zeigt die Lautheit
+       über die Zeit: <strong>Momentan (400 ms)</strong>, <strong>Kurzzeit (3 s)</strong>, <strong>Integriert</strong>
+       sowie die Sample-Peak-Hüllkurve. Während der Wiedergabe läuft ein Playhead mit.</p>
+    <div class="row">
       <button class="btn src" data-src="sinus" type="button">Sinus 1 kHz</button>
-      <button class="btn src" data-src="sprache" type="button">Sprache</button>
-      <button class="btn src" data-src="musik" type="button">Musik</button>
       <button class="btn src" data-src="rauschen" type="button">Rosa Rauschen</button>
+      <label class="btn file">Eigenen Mix laden<input type="file" id="fileMix" accept="audio/*" hidden></label>
+      <span class="hint" id="mixInfo" style="margin:0"></span>
       <button class="btn" id="m3play" type="button">▶ Abspielen</button>
     </div>
-    <div class="row" style="margin-top:8px">
-      <label class="btn file">Sprache: eigene Datei<input type="file" id="fileSpeech" accept="audio/*" hidden></label>
-      <label class="btn file">Musik: eigene Datei<input type="file" id="fileMusic" accept="audio/*" hidden></label>
-      <span class="hint" id="fileInfo" style="margin:0"></span>
-    </div>
     <canvas id="meter" height="150" style="height:150px;margin-top:14px"></canvas>
-    <canvas id="graph" height="90" style="height:90px;margin-top:8px"></canvas>
+    <canvas id="graph" height="130" style="height:130px;margin-top:8px"></canvas>
     <div class="stats">
       <div class="stat"><div class="k">Momentan (400 ms)</div><div class="v" id="r-mom">–</div></div>
       <div class="stat"><div class="k">Kurzzeit (3 s)</div><div class="v" id="r-st">–</div></div>
@@ -121,21 +137,23 @@
   </section>
 
   <section class="modul" id="m4">
-    <h2>4 · Der Loudness War</h2>
-    <p>Je mehr komprimiert wird, desto lauter wirkt der Loop (höheres LUFS) – aber die Dynamik schrumpft.
-       Stelle den Regler um und höre den Unterschied.</p>
-    <div class="slider-row">
-      <label for="comp">Kompression</label>
-      <input id="comp" type="range" min="0" max="100" step="1" value="0">
-      <span id="compVal" style="min-width:48px;font-variant-numeric:tabular-nums">0 %</span>
+    <h2>4 · Video analysieren – Tonspur messen</h2>
+    <p>Lade ein Video hoch: Es wird im Videofenster abgespielt und gleichzeitig wird seine Tonspur analysiert.
+       Der Graph zeigt, wie sich Momentan-, Kurzzeit- und Integriert-Lautheit sowie die Peaks über die Zeit verändern.</p>
+    <div class="row">
+      <label class="btn file">Video laden<input type="file" id="fileVideo" accept="video/*" hidden></label>
+      <span class="hint" id="videoInfo" style="margin:0"></span>
     </div>
-    <div class="row" style="margin-top:12px">
-      <button class="btn" id="m4play" type="button">▶ Abspielen</button>
-    </div>
+    <div class="err" id="videoErr"></div>
+    <video id="videoEl" controls playsinline style="margin-top:12px"></video>
+    <canvas id="meterV" height="150" style="height:150px;margin-top:14px"></canvas>
+    <canvas id="graphV" height="130" style="height:130px;margin-top:8px"></canvas>
     <div class="stats">
-      <div class="stat"><div class="k">Loudness integriert</div><div class="v" id="m4-lufs">–</div></div>
-      <div class="stat"><div class="k">Dynamik (PLR, ca.)</div><div class="v" id="m4-plr">–</div></div>
-      <div class="stat"><div class="k">Sample-Peak</div><div class="v" id="m4-sp">–</div></div>
+      <div class="stat"><div class="k">Momentan (400 ms)</div><div class="v" id="v-mom">–</div></div>
+      <div class="stat"><div class="k">Kurzzeit (3 s)</div><div class="v" id="v-st">–</div></div>
+      <div class="stat"><div class="k">Integriert</div><div class="v" id="v-int">–</div></div>
+      <div class="stat"><div class="k">Sample-Peak</div><div class="v" id="v-sp">–</div></div>
+      <div class="stat"><div class="k">True Peak (ca.)</div><div class="v" id="v-tp">–</div></div>
     </div>
   </section>
 
@@ -162,10 +180,11 @@
       <div class="field"><span>Benötigter Gain</span><span class="result" id="normOut">+3.0 dB</span></div>
     </div>
     <p class="hint">Der Normalizer verschiebt das gesamte Signal um einen konstanten Gain – Lautheit und Dynamik
-       bleiben im Verhältnis erhalten. Erst extreme Pegel erzeugen neue Probleme (Clipping / Rauschen).</p>
+       bleiben im Verhältnis erhalten. Der gemessene Wert wird automatisch aus dem zuletzt analysierten Mix oder Video übernommen.</p>
   </section>
 
-  <footer>Sinus, Rauschen und die Demo-Loops werden live im Browser per Web Audio API erzeugt; Sprache und Musik können als eigene Audiodateien geladen werden (oder fest über CONFIG.speechSrc / CONFIG.musicSrc). Analyse nach ITU-R BS.1770 (K-Wegung, 400-ms-Blöcke, Gating). Werte zu Lernzwecken.</footer>
+  <footer>Sinus und Rauschen werden live im Browser per Web Audio API erzeugt; alle hochgeladenen Audio- und Videodateien
+    werden lokal im Browser analysiert (ITU-R BS.1770: K-Wegung, 400-ms-Blöcke, Gating) und verlassen das Gerät nicht. Werte zu Lernzwecken.</footer>
 </main>
 
 <script>
@@ -173,13 +192,16 @@
   'use strict';
 
   var CONFIG = {
-    speechSrc: '',
-    musicSrc: ''
+    dynSrc: '',
+    compSrc: '',
+    mixSrc: '',
+    videoSrc: ''
   };
 
   var SR = 48000;
   var ctx = null;
   var configTried = false;
+
   function ensureCtx() {
     if (!ctx) {
       try { ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR }); }
@@ -188,18 +210,12 @@
     if (ctx.state === 'suspended') ctx.resume();
     if (!configTried) {
       configTried = true;
-      tryConfigSrc('sprache', CONFIG.speechSrc);
-      tryConfigSrc('musik', CONFIG.musicSrc);
+      loadPreset('fileDyn', 'fnameDyn', 'slotDyn', CONFIG.dynSrc);
+      loadPreset('fileComp', 'fnameComp', 'slotComp', CONFIG.compSrc);
+      loadPreset('fileMix', 'mixInfo', null, CONFIG.mixSrc);
+      if (CONFIG.videoSrc) loadVideoFromUrl(CONFIG.videoSrc);
     }
     return ctx;
-  }
-
-  function tryConfigSrc(kind, src) {
-    if (!src) return;
-    fetch(src)
-      .then(function (r) { if (!r.ok) throw new Error('not found'); return r.arrayBuffer(); })
-      .then(function (ab) { loadCustomAudio(kind, ab, src); })
-      .catch(function () {});
   }
 
   function resample(data, fromSr) {
@@ -210,133 +226,75 @@
       var pos = i * fromSr / SR;
       var j = Math.min(Math.floor(pos), data.length - 1);
       var f = pos - Math.floor(pos);
-      var a = data[j], b = data[Math.min(j + 1, data.length - 1)];
-      out[i] = a + (b - a) * f;
+      out[i] = data[j] + (data[Math.min(j + 1, data.length - 1)] - data[j]) * f;
     }
     return out;
   }
 
-  function renderToBuffer(data) {
+  function decodeArrayBuffer(ab) {
     var c = ensureCtx();
-    var buf = c.createBuffer(1, data.length, SR);
-    buf.getChannelData(0).set(data);
-    return buf;
+    var copy = ab.slice(0);
+    return new Promise(function (resolve, reject) {
+      var p;
+      try { p = c.decodeAudioData(copy); } catch (e) { p = null; }
+      if (p && p.then) {
+        p.then(function (buf) { resolve(buf); }, reject);
+      } else {
+        c.decodeAudioData(copy, resolve, reject);
+      }
+    });
   }
 
-  function playBuffer(buf, onTick, onEnd) {
+  function signalFromBuffer(buf) {
+    var data = resample(buf.getChannelData(0), buf.sampleRate);
     var c = ensureCtx();
-    var src = c.createBufferSource();
-    src.buffer = buf;
-    var g = c.createGain();
-    g.gain.value = 0.9;
-    src.connect(g); g.connect(c.destination);
-    var t0 = c.currentTime;
-    src.start();
-    var raf;
-    function tick() {
-      if (onTick) onTick(c.currentTime - t0);
-      raf = requestAnimationFrame(tick);
-    }
-    tick();
-    src.onended = function () { cancelAnimationFrame(raf); if (onEnd) onEnd(); };
-    return src;
+    var playBuf = c.createBuffer(1, data.length, SR);
+    playBuf.getChannelData(0).set(data);
+    return { data: data, buf: playBuf, stats: analyze(data) };
   }
 
-  function sine(freq, dur, amp) {
-    var n = Math.floor(SR * dur), out = new Float32Array(n);
-    for (var i = 0; i < n; i++) out[i] = amp * Math.sin(2 * Math.PI * freq * i / SR);
-    return out;
+  function loadFile(file, onSig, onErr) {
+    var r = new FileReader();
+    r.onload = function () {
+      decodeArrayBuffer(r.result).then(function (buf) {
+        onSig(signalFromBuffer(buf), file.name);
+      }).catch(function () { if (onErr) onErr(); });
+    };
+    r.onerror = function () { if (onErr) onErr(); };
+    r.readAsArrayBuffer(file);
   }
 
-  function noise(dur, amp, pink) {
-    var n = Math.floor(SR * dur), out = new Float32Array(n), last = 0;
-    for (var i = 0; i < n; i++) {
-      var w = Math.random() * 2 - 1;
-      if (pink) { last = last * 0.98 + w * 0.02; out[i] = amp * last * 8; }
-      else out[i] = amp * w;
-    }
-    return out;
+  function loadPreset(inputId, infoId, slotId, src) {
+    if (!src) return;
+    fetch(src)
+      .then(function (r) { if (!r.ok) throw new Error('not found'); return r.arrayBuffer(); })
+      .then(function (ab) {
+        return decodeArrayBuffer(ab).then(function (buf) {
+          onPresetSig(inputId, infoId, slotId, signalFromBuffer(buf), src);
+        });
+      })
+      .catch(function () {});
   }
 
-  function renderSpeech(dur) {
-    var n = Math.floor(SR * dur), out = new Float32Array(n);
-    var syll = 3.2, phase = 0, lp = 0;
-    for (var i = 0; i < n; i++) {
-      var t = i / SR;
-      var env = Math.max(0, Math.sin(2 * Math.PI * syll * t));
-      env = Math.pow(env, 1.5);
-      phase += 140 / SR;
-      var buzz = 2 * (phase % 1) - 1;
-      lp += 0.08 * (buzz - lp);
-      var v = lp * 0.7 + (Math.random() * 2 - 1) * 0.12 * (0.5 + 0.5 * Math.sin(2 * Math.PI * 5 * t));
-      out[i] = v * env * 0.8;
-    }
-    return out;
+  function bindAudioInput(inputId, infoId, slotId, onSig) {
+    document.getElementById(inputId).addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      loadFile(f, function (sig, name) { onSig(sig, name); }, function () {
+        var el = document.getElementById(infoId);
+        if (el) el.textContent = 'Datei konnte nicht dekodiert werden.';
+      });
+      e.target.value = '';
+    });
   }
 
-  function renderMusic(seconds, comp) {
-    var n = Math.floor(SR * seconds), out = new Float32Array(n);
-    var bpm = 120, beat = 60 / bpm, chordDur = 2;
-    var chords = [
-      [110.00, 130.81, 164.81],
-      [87.31, 110.00, 130.81],
-      [130.81, 164.81, 196.00],
-      [98.00, 123.47, 146.83]
-    ];
-    var nChords = Math.ceil(seconds / chordDur);
-    for (var c = 0; c < nChords; c++) {
-      var chord = chords[c % chords.length];
-      var t0 = c * chordDur;
-      var i0 = Math.floor(t0 * SR);
-      var i1 = Math.min(n, Math.floor((t0 + chordDur) * SR));
-      var bassPhase = 0, padPhase = [0, 0, 0];
-      for (var i = i0; i < i1; i++) {
-        var t = (i - i0) / SR;
-        bassPhase += (chord[0] / 2) / SR;
-        var bass = Math.sin(2 * Math.PI * bassPhase);
-        var pad = 0;
-        for (var v = 0; v < 3; v++) {
-          padPhase[v] += chord[v] * (1 + (v - 1) * 0.0015) / SR;
-          pad += (2 * (padPhase[v] % 1) - 1) * 0.05;
-        }
-        out[i] += bass * 0.5 * Math.min(1, t * 20) + pad;
-      }
-    }
-    for (var b = 0; b * beat < seconds; b++) {
-      var bt = b * beat, bi = Math.floor(bt * SR);
-      var kLen = Math.floor(0.12 * SR);
-      for (var k = 0; k < kLen && bi + k < n; k++) {
-        var kt = k / SR;
-        out[bi + k] += Math.sin(2 * Math.PI * (100 - 500 * kt) * kt) * 0.8 * (1 - kt / 0.12);
-      }
-      var off = beat / 2, oi = Math.floor((bt + off) * SR), oLen = Math.floor(0.03 * SR);
-      for (var o = 0; o < oLen && oi + o < n; o++) {
-        out[oi + o] += (Math.random() * 2 - 1) * 0.12 * (1 - o / oLen);
-      }
-    }
-    if (comp > 0) {
-      var env = new Float32Array(n);
-      var e = 0;
-      for (var i = 0; i < n; i++) {
-        e += (Math.abs(out[i]) - e) * (Math.abs(out[i]) > e ? 0.05 : 0.005);
-        env[i] = e;
-      }
-      var ref = 0;
-      for (var j = 0; j < n; j++) ref += env[j];
-      ref /= n;
-      var a = comp / 100;
-      var g = 1;
-      for (var m = 0; m < n; m++) {
-        var target = Math.min(2.5, Math.pow(ref / Math.max(env[m], 1e-6), a));
-        g += (target - g) * 0.01;
-        out[m] *= g;
-      }
-    }
-    var peak = 0;
-    for (var p = 0; p < n; p++) peak = Math.max(peak, Math.abs(out[p]));
-    var norm = 0.891 / Math.max(peak, 1e-6);
-    for (var q = 0; q < n; q++) out[q] *= norm;
-    return out;
+  function onPresetSig(inputId, infoId, slotId, sig, label) {
+    onSigByInput(inputId, sig, label);
+  }
+
+  var slotHandlers = {};
+  function onSigByInput(inputId, sig, label) {
+    if (slotHandlers[inputId]) slotHandlers[inputId](sig, label);
   }
 
   function Biquad(b, a) {
@@ -372,262 +330,340 @@
     return 20 * Math.log10(Math.max(peak, 1e-9));
   }
 
-  function percentile(arr, p) {
-    var s = arr.slice().sort(function (a, b) { return a - b; });
-    var idx = Math.min(s.length - 1, Math.max(0, Math.round(p / 100 * (s.length - 1))));
-    return s[idx];
-  }
-
   function analyze(data) {
     var kw = kWeight(data);
     var block = Math.floor(0.4 * SR), hop = Math.floor(0.1 * SR);
-    var blocks = [];
+    var blocks = [], spBlocks = [];
+    var sp = 0;
+    for (var i = 0; i < data.length; i++) sp = Math.max(sp, Math.abs(data[i]));
     for (var start = 0; start + block <= kw.length; start += hop) {
-      var sum = 0;
-      for (var i = start; i < start + block; i++) sum += kw[i] * kw[i];
-      var ms = sum / block;
-      blocks.push({ t: (start + block / 2) / SR, l: -0.691 + 10 * Math.log10(Math.max(ms, 1e-12)) });
+      var sum = 0, pk = 0;
+      for (var i = start; i < start + block; i++) {
+        sum += kw[i] * kw[i];
+        var a = Math.abs(data[i]);
+        if (a > pk) pk = a;
+      }
+      blocks.push({ t: (start + block / 2) / SR, l: -0.691 + 10 * Math.log10(Math.max(sum / block, 1e-12)) });
+      spBlocks.push({ t: (start + block / 2) / SR, p: 20 * Math.log10(Math.max(pk, 1e-9)) });
     }
     var gated = blocks.filter(function (b) { return b.l > -70; });
     var absSum = 0;
     gated.forEach(function (b) { absSum += Math.pow(10, (b.l + 0.691) / 10); });
-    var absL = -0.691 + 10 * Math.log10(Math.max(absSum / Math.max(gated.length, 1), 1e-12));
+    var absL = gated.length ? -0.691 + 10 * Math.log10(Math.max(absSum / gated.length, 1e-12)) : -Infinity;
     var relThresh = absL - 10;
     var rel = gated.filter(function (b) { return b.l > relThresh; });
     var relSum = 0;
     rel.forEach(function (b) { relSum += Math.pow(10, (b.l + 0.691) / 10); });
-    var integrated = -0.691 + 10 * Math.log10(Math.max(relSum / Math.max(rel.length, 1), 1e-12));
-    var st = blocks.filter(function (b) { return b.l > -70 && b.l > relThresh; })
-      .slice(-30).map(function (b) { return b.l; });
-    var shortTerm = st.length ? st.reduce(function (a, b) { return a + b; }, 0) / st.length : -Infinity;
-    var sp = 0;
-    for (var i = 0; i < data.length; i++) sp = Math.max(sp, Math.abs(data[i]));
-    var samplePeak = 20 * Math.log10(Math.max(sp, 1e-9));
-    var threeSec = blocks.filter(function (b) { return b.l > -70; }).map(function (b) { return b.l; });
-    var plr = threeSec.length > 5 ? percentile(threeSec, 95) - percentile(threeSec, 10) : NaN;
+    var integrated = rel.length ? -0.691 + 10 * Math.log10(Math.max(relSum / rel.length, 1e-12)) : -Infinity;
+    var stBlocks = blocks.map(function (b, i) {
+      var vals = [];
+      for (var j = Math.max(0, i - 15); j <= Math.min(blocks.length - 1, i + 15); j++) {
+        if (blocks[j].l > -70 && blocks[j].l > relThresh) vals.push(blocks[j].l);
+      }
+      return { t: b.t, l: vals.length ? vals.reduce(function (a, c) { return a + c; }, 0) / vals.length : -Infinity };
+    });
     return {
-      blocks: blocks, integrated: integrated, shortTerm: shortTerm,
+      blocks: blocks, stBlocks: stBlocks, spBlocks: spBlocks,
+      integrated: integrated,
       momentary: blocks.length ? blocks[blocks.length - 1].l : -Infinity,
-      samplePeak: samplePeak, truePeak: truePeakDb(data), plr: plr,
+      samplePeak: 20 * Math.log10(Math.max(sp, 1e-9)),
+      truePeak: truePeakDb(data),
       dur: data.length / SR
     };
   }
 
-  function fmt(v, unit, digits) {
+  function fmt(v, unit) {
     if (!isFinite(v)) return '–';
-    return (v > 0 ? '+' : '') + v.toFixed(digits === undefined ? 1 : digits) + ' ' + unit;
+    return (v > 0 ? '+' : '') + v.toFixed(1) + ' ' + unit;
   }
 
-  var cache = {};
-  function getSignal(kind) {
-    if (cache[kind]) return cache[kind];
-    var data;
-    if (kind === 'sinus') data = sine(1000, 4, 0.5);
-    else if (kind === 'sprache') data = renderSpeech(6);
-    else if (kind === 'rauschen') data = noise(4, 0.4, true);
-    else data = renderMusic(8, 0);
-    var a = analyze(data);
-    cache[kind] = { data: data, buf: renderToBuffer(data), stats: a };
-    return cache[kind];
-  }
-
-  function loadCustomAudio(kind, arrayBuffer, label) {
-    var c = ensureCtx();
-    var copy = arrayBuffer.slice(0);
-    c.decodeAudioData(copy, function (buf) {
-      var data = resample(buf.getChannelData(0), buf.sampleRate);
-      cache[kind] = { data: data, buf: renderToBuffer(data), stats: analyze(data) };
-      document.getElementById('fileInfo').textContent = 'Geladen: ' + label;
-      var sel = document.querySelector('.src.active');
-      if (sel && sel.dataset.src === kind) {
-        m3state.stats = cache[kind].stats;
-        m3state.playing = false;
-        updateReadouts();
-      }
-    }, function () {});
-  }
-
-  function bindFile(inputId, kind) {
-    document.getElementById(inputId).addEventListener('change', function (e) {
-      var f = e.target.files && e.target.files[0];
-      if (!f) return;
-      var r = new FileReader();
-      r.onload = function () { loadCustomAudio(kind, r.result, f.name); };
-      r.readAsArrayBuffer(f);
-      e.target.value = '';
-    });
-  }
-  bindFile('fileSpeech', 'sprache');
-  bindFile('fileMusic', 'musik');
-
-  var activeBtns = [];
-  function markPlaying(btn) {
-    activeBtns.forEach(function (b) { b.classList.remove('playing'); });
-    activeBtns = [];
-    if (btn) { btn.classList.add('playing'); activeBtns.push(btn); }
-  }
-
-  var m3state = { stats: null, t0: 0, playing: false };
-
-  function drawMeter() {
-    var canvas = document.getElementById('meter');
-    var dpr = window.devicePixelRatio || 1;
-    var w = canvas.clientWidth, h = canvas.clientHeight;
-    if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
-    var g = canvas.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, w, h);
-    var LMIN = -50, LMAX = 0;
-    function x(l) { return (l - LMIN) / (LMAX - LMIN) * w; }
-    for (var l = LMIN; l <= LMAX; l += 5) {
-      g.strokeStyle = l % 10 === 0 ? '#3a4152' : '#232837';
-      g.beginPath(); g.moveTo(x(l), 20); g.lineTo(x(l), h - 10); g.stroke();
-      if (l % 10 === 0) {
-        g.fillStyle = '#9aa3b2'; g.font = '10px system-ui'; g.fillText(l + '', x(l) - 6, 14);
-      }
-    }
-    g.fillStyle = '#9aa3b2'; g.font = '10px system-ui'; g.fillText('LUFS', w - 34, 14);
-    var l = m3state.playing && m3state.stats ? currentMomentary() : (m3state.stats ? m3state.stats.momentary : -Infinity);
-    if (isFinite(l)) {
-      g.strokeStyle = '#6ea8fe'; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(x(Math.max(LMIN, Math.min(LMAX, l))), 20); g.lineTo(x(Math.max(LMIN, Math.min(LMAX, l))), h - 10); g.stroke();
-      g.lineWidth = 1;
-    }
-    var gc = document.getElementById('graph');
-    var gw = gc.clientWidth, gh = gc.clientHeight;
-    if (gc.width !== gw * dpr) { gc.width = gw * dpr; gc.height = gh * dpr; }
-    var g2 = gc.getContext('2d');
-    g2.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g2.clearRect(0, 0, gw, gh);
-    if (m3state.stats) {
-      var blocks = m3state.stats.blocks, dur = m3state.stats.dur;
-      g2.strokeStyle = '#6ea8fe'; g2.beginPath();
-      blocks.forEach(function (b, i) {
-        var px = b.t / dur * gw, py = gh - (Math.max(LMIN, Math.min(LMAX, b.l)) - LMIN) / (LMAX - LMIN) * (gh - 8) - 4;
-        if (i === 0) g2.moveTo(px, py); else g2.lineTo(px, py);
-      });
-      g2.stroke();
-      if (m3state.playing) {
-        var pos = m3state.t0 / dur * gw;
-        g2.strokeStyle = '#f2b84b';
-        g2.beginPath(); g2.moveTo(pos, 0); g2.lineTo(pos, gh); g2.stroke();
-      }
-    }
-    requestAnimationFrame(drawMeter);
-  }
-
-  function currentMomentary() {
-    if (!m3state.stats || !m3state.playing) return -Infinity;
-    var t = m3state.t0;
-    var blocks = m3state.stats.blocks;
+  function blockAt(blocks, t) {
     var best = -Infinity;
     for (var i = 0; i < blocks.length; i++) {
-      if (Math.abs(blocks[i].t - t) <= 0.2 && blocks[i].l > best) best = blocks[i].l;
+      if (Math.abs(blocks[i].t - t) <= 0.21 && blocks[i].l > best) best = blocks[i].l;
     }
     return best;
   }
 
-  function updateReadouts() {
-    var s = m3state.stats;
-    document.getElementById('r-mom').textContent = s && m3state.playing ? fmt(currentMomentary(), 'LUFS') : (s ? fmt(s.momentary, 'LUFS') : '–');
-    document.getElementById('r-st').textContent = s ? fmt(s.shortTerm, 'LUFS') : '–';
-    document.getElementById('r-int').textContent = s ? fmt(s.integrated, 'LUFS') : '–';
-    document.getElementById('r-sp').textContent = s ? fmt(s.samplePeak, 'dBFS') : '–';
-    document.getElementById('r-tp').textContent = s ? fmt(s.truePeak, 'dBTP') : '–';
+  var activeBtns = [];
+  function markPlaying(btn) {
+    activeBtns.forEach(function (b) { b.classList.remove('playing'); });
+    activeBtns = btn ? [btn] : [];
+    if (btn) btn.classList.add('playing');
   }
 
-  var m3tick = null;
-  function playSource(kind, btn) {
-    var sig = getSignal(kind);
-    m3state.stats = sig.stats;
-    m3state.playing = true;
+  function playBuffer(sig, btn, onTime, onEnd) {
+    var c = ensureCtx();
+    var src = c.createBufferSource();
+    src.buffer = sig.buf;
+    var g = c.createGain();
+    g.gain.value = 0.9;
+    src.connect(g); g.connect(c.destination);
+    var t0 = c.currentTime;
+    src.start();
     markPlaying(btn);
-    updateReadouts();
-    var b = btn;
-    playBuffer(sig.buf, function (t) {
-      m3state.t0 = t;
-      updateReadouts();
-    }, function () {
-      m3state.playing = false;
+    var raf;
+    (function tick() {
+      if (onTime) onTime(c.currentTime - t0);
+      raf = requestAnimationFrame(tick);
+    })();
+    src.onended = function () {
+      cancelAnimationFrame(raf);
       markPlaying(null);
-      updateReadouts();
-    });
+      if (onTime) onTime(sig.stats.dur);
+      if (onEnd) onEnd();
+    };
+    return src;
   }
 
-  document.getElementById('m3play').addEventListener('click', function () {
-    var sel = document.querySelector('.src.active');
-    playSource(sel ? sel.dataset.src : 'sinus', this);
-  });
+  function sine(freq, dur, amp) {
+    var n = Math.floor(SR * dur), out = new Float32Array(n);
+    for (var i = 0; i < n; i++) out[i] = amp * Math.sin(2 * Math.PI * freq * i / SR);
+    return out;
+  }
+
+  function noise(dur, amp) {
+    var n = Math.floor(SR * dur), out = new Float32Array(n), last = 0;
+    for (var i = 0; i < n; i++) {
+      last = last * 0.98 + (Math.random() * 2 - 1) * 0.02;
+      out[i] = amp * last * 8;
+    }
+    return out;
+  }
+
+  function sigFromData(data) {
+    var c = ensureCtx();
+    var buf = c.createBuffer(1, data.length, SR);
+    buf.getChannelData(0).set(data);
+    return { data: data, buf: buf, stats: analyze(data) };
+  }
+
+  var builtin = {
+    sinus: function () { return sigFromData(sine(1000, 4, 0.5)); },
+    rauschen: function () { return sigFromData(noise(4, 0.4)); }
+  };
+
+  var viewers = [];
+  function makeViewer(ids) {
+    var v = {
+      meter: document.getElementById(ids.meter),
+      graph: document.getElementById(ids.graph),
+      ids: ids,
+      sig: null, t: 0, playing: false, videoEl: null
+    };
+    viewers.push(v);
+    return v;
+  }
+
+  function setViewerSignal(v, sig, videoEl) {
+    v.sig = sig;
+    v.videoEl = videoEl || null;
+    v.t = 0;
+    v.playing = false;
+    document.getElementById('normMeas').value = isFinite(sig.stats.integrated) ? sig.stats.integrated.toFixed(1) : '';
+    updateNorm();
+  }
+
+  var LMIN = -50, LMAX = 0, PMIN = -60, PMAX = 0;
+
+  function drawViewer(v) {
+    if (v.videoEl) {
+      v.t = v.videoEl.currentTime;
+      v.playing = !v.videoEl.paused && !v.videoEl.ended;
+    }
+    var sig = v.sig;
+    if (!sig) return;
+    var dpr = window.devicePixelRatio || 1;
+
+    var m = v.meter, w = m.clientWidth, h = m.clientHeight;
+    if (m.width !== w * dpr) { m.width = w * dpr; m.height = h * dpr; }
+    var g = m.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    function x(l) { return (l - LMIN) / (LMAX - LMIN) * w; }
+    for (var l = LMIN; l <= LMAX; l += 5) {
+      g.strokeStyle = l % 10 === 0 ? '#3a4152' : '#232837';
+      g.beginPath(); g.moveTo(x(l), 20); g.lineTo(x(l), h - 10); g.stroke();
+      if (l % 10 === 0) { g.fillStyle = '#9aa3b2'; g.font = '10px system-ui'; g.fillText(l + '', x(l) - 6, 14); }
+    }
+    g.fillStyle = '#9aa3b2'; g.fillText('LUFS', w - 34, 14);
+    var mom = v.playing ? blockAt(sig.stats.blocks, v.t) : sig.stats.momentary;
+    if (isFinite(mom)) {
+      var mx = x(Math.max(LMIN, Math.min(LMAX, mom)));
+      g.strokeStyle = '#6ea8fe'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(mx, 20); g.lineTo(mx, h - 10); g.stroke();
+      g.lineWidth = 1;
+    }
+
+    var gc = v.graph, gw = gc.clientWidth, gh = gc.clientHeight;
+    if (gc.width !== gw * dpr) { gc.width = gw * dpr; gc.height = gh * dpr; }
+    var g2 = gc.getContext('2d');
+    g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g2.clearRect(0, 0, gw, gh);
+    var dur = sig.stats.dur;
+    function gx(t) { return t / dur * gw; }
+    function gy(l) { return gh - 6 - (Math.max(LMIN, Math.min(LMAX, l)) - LMIN) / (LMAX - LMIN) * (gh - 14); }
+    function gp(p) { return gh - 6 - (Math.max(PMIN, Math.min(PMAX, p)) - PMIN) / (PMAX - PMIN) * (gh - 14); }
+    g2.strokeStyle = '#2a3040';
+    for (var pl = LMIN; pl <= LMAX; pl += 10) {
+      g2.beginPath(); g2.moveTo(0, gy(pl)); g2.lineTo(gw, gy(pl)); g2.stroke();
+    }
+    if (isFinite(sig.stats.integrated)) {
+      g2.strokeStyle = '#7fd4a8'; g2.setLineDash([5, 4]);
+      g2.beginPath(); g2.moveTo(0, gy(sig.stats.integrated)); g2.lineTo(gw, gy(sig.stats.integrated)); g2.stroke();
+      g2.setLineDash([]);
+      g2.fillStyle = '#7fd4a8'; g2.font = '10px system-ui'; g2.fillText('integriert ' + sig.stats.integrated.toFixed(1) + ' LUFS', 6, gy(sig.stats.integrated) - 4);
+    }
+    g2.strokeStyle = '#f2b84b';
+    g2.beginPath();
+    sig.stats.spBlocks.forEach(function (b, i) {
+      var px = gx(b.t), py = gp(b.p);
+      if (i === 0) g2.moveTo(px, py); else g2.lineTo(px, py);
+    });
+    g2.stroke();
+    g2.fillStyle = '#f2b84b'; g2.fillText('Sample-Peak', 6, 12);
+    g2.strokeStyle = '#b48cf2'; g2.lineWidth = 2;
+    g2.beginPath();
+    sig.stats.stBlocks.forEach(function (b, i) {
+      if (!isFinite(b.l)) return;
+      var px = gx(b.t), py = gy(b.l);
+      if (i === 0) g2.moveTo(px, py); else g2.lineTo(px, py);
+    });
+    g2.stroke();
+    g2.strokeStyle = '#6ea8fe'; g2.lineWidth = 1.5;
+    g2.beginPath();
+    sig.stats.blocks.forEach(function (b, i) {
+      var px = gx(b.t), py = gy(b.l);
+      if (i === 0) g2.moveTo(px, py); else g2.lineTo(px, py);
+    });
+    g2.stroke();
+    g2.lineWidth = 1;
+    g2.fillStyle = '#6ea8fe'; g2.fillText('momentan 400 ms', gw - 110, 12);
+    g2.fillStyle = '#b48cf2'; g2.fillText('kurzzeit 3 s', gw - 110, 24);
+    if (v.playing || v.t > 0) {
+      g2.strokeStyle = '#e8eaf0';
+      g2.beginPath(); g2.moveTo(gx(Math.min(v.t, dur)), 4); g2.lineTo(gx(Math.min(v.t, dur)), gh - 4); g2.stroke();
+    }
+
+    var st = v.playing ? blockAt(sig.stats.stBlocks, v.t) : (sig.stats.stBlocks.length ? sig.stats.stBlocks[sig.stats.stBlocks.length - 1].l : -Infinity);
+    document.getElementById(v.ids.mom).textContent = fmt(v.playing ? mom : sig.stats.momentary, 'LUFS');
+    document.getElementById(v.ids.st).textContent = fmt(v.playing ? st : (sig.stats.stBlocks.length ? sig.stats.stBlocks[sig.stats.stBlocks.length - 1].l : -Infinity), 'LUFS');
+    document.getElementById(v.ids.int).textContent = fmt(sig.stats.integrated, 'LUFS');
+    document.getElementById(v.ids.sp).textContent = fmt(sig.stats.samplePeak, 'dBFS');
+    document.getElementById(v.ids.tp).textContent = fmt(sig.stats.truePeak, 'dBTP');
+  }
+
+  function frame() {
+    viewers.forEach(drawViewer);
+    requestAnimationFrame(frame);
+  }
+
+  var vMix = makeViewer({ meter: 'meter', graph: 'graph', mom: 'r-mom', st: 'r-st', int: 'r-int', sp: 'r-sp', tp: 'r-tp' });
+  var vVid = makeViewer({ meter: 'meterV', graph: 'graphV', mom: 'v-mom', st: 'v-st', int: 'v-int', sp: 'v-sp', tp: 'v-tp' });
+
+  var mixSig = null;
+  var mixSrcKind = null;
+
+  function setMixSig(sig, label) {
+    mixSig = sig;
+    vMix.playing = false;
+    setViewerSignal(vMix, sig);
+    var el = document.getElementById('mixInfo');
+    if (label) el.textContent = 'Geladen: ' + label;
+  }
+
+  slotHandlers.fileMix = function (sig, label) { setMixSig(sig, label); };
+  bindAudioInput('fileMix', 'mixInfo', null, function (sig, label) { setMixSig(sig, label); });
+
   document.querySelectorAll('.src').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('.src').forEach(function (o) { o.classList.remove('active'); });
       b.classList.add('active');
-      playSource(b.dataset.src, b);
+      mixSrcKind = b.dataset.src;
+      setMixSig(builtin[b.dataset.src](), null);
+      document.getElementById('mixInfo').textContent = '';
     });
   });
 
-  var ab = {
-    dyn: null, comp: null
-  };
-  function getAB(kind) {
-    if (!ab[kind]) {
-      var data = renderMusic(8, kind === 'comp' ? 0.85 : 0);
-      ab[kind] = { data: data, buf: renderToBuffer(data), stats: analyze(data) };
+  document.getElementById('m3play').addEventListener('click', function () {
+    if (!mixSig) {
+      mixSrcKind = 'sinus';
+      setMixSig(builtin.sinus(), null);
     }
-    return ab[kind];
-  }
-  document.querySelectorAll('[data-play]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var kind = b.dataset.play;
-      var sig = getAB(kind);
-      markPlaying(b);
-      document.getElementById('m1-which').textContent = kind === 'dyn' ? 'Dynamisch' : 'Komprimiert';
-      document.getElementById('m1-peak').textContent = fmt(sig.stats.samplePeak, 'dBFS');
-      document.getElementById('m1-tp').textContent = fmt(sig.stats.truePeak, 'dBTP');
-      document.getElementById('m1-lufs').textContent = fmt(sig.stats.integrated, 'LUFS');
-      playBuffer(sig.buf, null, function () { markPlaying(null); });
-    });
+    vMix.playing = true;
+    playBuffer(mixSig, this, function (t) { vMix.t = t; }, function () { vMix.playing = false; });
   });
 
-  var toneSrc = null;
-  function playTone(freq, btn) {
-    var c = ensureCtx();
-    var level = parseFloat(document.getElementById('toneLevel').value);
-    var amp = Math.pow(10, level / 20) * (freq === 1000 ? 1 : 1);
-    var src = c.createBufferSource();
-    src.buffer = renderToBuffer(sine(freq, 2, Math.min(0.9, amp)));
-    var g = c.createGain(); g.gain.value = 0.9;
-    src.connect(g); g.connect(c.destination);
-    src.start();
-    markPlaying(btn);
-    src.onended = function () { markPlaying(null); };
+  function fillSlot(prefix, sig) {
+    document.getElementById('sp' + prefix).textContent = fmt(sig.stats.samplePeak, 'dBFS');
+    document.getElementById('tp' + prefix).textContent = fmt(sig.stats.truePeak, 'dBTP');
+    document.getElementById('lufs' + prefix).textContent = fmt(sig.stats.integrated, 'LUFS');
   }
-  document.querySelectorAll('[data-tone]').forEach(function (b) {
-    b.addEventListener('click', function () { playTone(parseInt(b.dataset.tone, 10), b); });
+
+  var dynSig = null, compSig = null;
+  slotHandlers.fileDyn = function (sig, label) {
+    dynSig = sig;
+    document.getElementById('fnameDyn').textContent = label;
+    document.getElementById('playDyn').disabled = false;
+    fillSlot('Dyn', sig);
+  };
+  slotHandlers.fileComp = function (sig, label) {
+    compSig = sig;
+    document.getElementById('fnameComp').textContent = label;
+    document.getElementById('playComp').disabled = false;
+    fillSlot('Comp', sig);
+  };
+  bindAudioInput('fileDyn', 'fnameDyn', 'slotDyn', function (sig, label) { slotHandlers.fileDyn(sig, label); });
+  bindAudioInput('fileComp', 'fnameComp', 'slotComp', function (sig, label) { slotHandlers.fileComp(sig, label); });
+
+  document.getElementById('playDyn').addEventListener('click', function () {
+    if (dynSig) playBuffer(dynSig, this, null);
   });
+  document.getElementById('playComp').addEventListener('click', function () {
+    if (compSig) playBuffer(compSig, this, null);
+  });
+
+  function loadVideoFile(file) {
+    var video = document.getElementById('videoEl');
+    document.getElementById('videoErr').textContent = '';
+    video.src = URL.createObjectURL(file);
+    document.getElementById('videoInfo').textContent = 'Geladen: ' + file.name;
+    loadFile(file, function (sig) {
+      setViewerSignal(vVid, sig, video);
+    }, function () {
+      document.getElementById('videoErr').textContent = 'Audiospur konnte nicht dekodiert werden – Video wird trotzdem angezeigt.';
+    });
+  }
+
+  function loadVideoFromUrl(url) {
+    var video = document.getElementById('videoEl');
+    video.src = url;
+    document.getElementById('videoInfo').textContent = 'Geladen: ' + url;
+    fetch(url)
+      .then(function (r) { if (!r.ok) throw new Error('not found'); return r.arrayBuffer(); })
+      .then(function (ab) { return decodeArrayBuffer(ab); })
+      .then(function (buf) { setViewerSignal(vVid, signalFromBuffer(buf), video); })
+      .catch(function () {
+        document.getElementById('videoErr').textContent = 'Audiospur konnte nicht dekodiert werden – Video wird trotzdem angezeigt.';
+      });
+  }
+
+  document.getElementById('fileVideo').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) loadVideoFile(f);
+    e.target.value = '';
+  });
+
   var tl = document.getElementById('toneLevel');
   tl.addEventListener('input', function () {
     document.getElementById('toneLevelVal').textContent = parseFloat(tl.value).toFixed(1).replace('-', '−') + ' dBFS';
   });
-
-  var compSlider = document.getElementById('comp');
-  var m4 = { data: null, buf: null, stats: null };
-  function updateM4() {
-    var c = parseInt(compSlider.value, 10);
-    document.getElementById('compVal').textContent = c + ' %';
-    m4.data = renderMusic(8, c / 100);
-    m4.stats = analyze(m4.data);
-    m4.buf = renderToBuffer(m4.data);
-    document.getElementById('m4-lufs').textContent = fmt(m4.stats.integrated, 'LUFS');
-    document.getElementById('m4-plr').textContent = isFinite(m4.stats.plr) ? m4.stats.plr.toFixed(1) + ' LU' : '–';
-    document.getElementById('m4-sp').textContent = fmt(m4.stats.samplePeak, 'dBFS');
-    document.getElementById('normMeas').value = m4.stats.integrated.toFixed(1);
-    updateNorm();
-  }
-  compSlider.addEventListener('input', updateM4);
-  document.getElementById('m4play').addEventListener('click', function () {
-    markPlaying(this);
-    playBuffer(m4.buf, null, function () { markPlaying(null); });
+  document.querySelectorAll('[data-tone]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var level = parseFloat(tl.value);
+      var amp = Math.min(0.9, Math.pow(10, level / 20));
+      playBuffer(sigFromData(sine(parseInt(b.dataset.tone, 10), 2, amp)), b, null);
+    });
   });
 
   function updateNorm() {
@@ -639,10 +675,8 @@
   }
   document.getElementById('normMeas').addEventListener('input', updateNorm);
   document.getElementById('normTarget').addEventListener('change', updateNorm);
-
-  updateM4();
-  updateReadouts();
-  requestAnimationFrame(drawMeter);
+  updateNorm();
+  requestAnimationFrame(frame);
 })();
 </script>
 </body>
