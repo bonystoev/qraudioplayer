@@ -31,6 +31,15 @@
     .btn:hover { border-color: var(--accent); }
     .btn.playing { background: var(--accent); color: #0b0d12; border-color: var(--accent); font-weight: 600; }
     .btn.file { font-size: 0.85rem; padding: 7px 12px; cursor: pointer; display: inline-block; }
+    .btn-play { min-width: 190px; text-align: center; }
+    .modul-wrap { display: block; }
+    @media (min-width: 900px) {
+      .modul-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+    }
+    .theory { background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+      border-radius: 10px; padding: 12px 14px; font-size: 0.88rem; color: var(--muted); margin-top: 14px; }
+    .theory h3 { margin: 0 0 6px; font-size: 0.95rem; color: var(--text); }
+    @media (min-width: 900px) { .theory { margin-top: 0; } }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
     .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
@@ -76,6 +85,8 @@
   <section class="modul" id="m1">
     <h2 data-i18n="m1h">1 · Pegel ≠ Lautheit</h2>
     <p data-i18n="m1p">Lade zwei Versionen derselben Szene hoch: eine <strong>dynamische Mischung</strong> und eine <strong>komprimierte Mischung</strong>. Oft ist der Sample-Peak bei beiden gleich – die komprimierte Version klingt aber deutlich lauter (höheres LUFS).</p>
+    <div class="modul-wrap">
+    <div class="modul-main">
     <div class="ab">
       <div class="slot" id="slotDyn">
         <h3 data-i18n="dynH">Dynamische Mischung</h3>
@@ -100,11 +111,19 @@
         </div>
       </div>
     </div>
+    </div>
+    <aside class="theory">
+      <h3 data-i18n="theoryH">Hintergrund</h3>
+      <div data-i18n-html="th1b">Der Sample-Peak ist der größte digitale Ausschlag (dBFS) – ein Peak-Meter zeigt nur das. LUFS (ITU-R BS.1770) bewertet dagegen die wahrgenommene Lautheit über die Zeit, K-gewichtet. Kompression hebt leise Passagen an und senkt laute – der Mittelwert steigt, der Peak bleibt gleich.</div>
+    </aside>
+    </div>
   </section>
 
   <section class="modul" id="m2">
     <h2 data-i18n="m2h">2 · Gleicher Pegel, ungleiche Lautheit</h2>
     <p data-i18n="m2p">Unser Gehör hört Mitten (ca. 1–4 kHz) am empfindlichsten – tiefe und sehr hohe Töne brauchen mehr Pegel, um gleich laut zu wirken (Fletcher-Munson). Stelle den 200-Hz-Ton so ein, dass er genauso laut klingt wie der 1-kHz-Referenzton.</p>
+    <div class="modul-wrap">
+    <div class="modul-main">
     <div class="row">
       <button class="btn btn-play" data-tone="1000" data-i18n-play="refTone" data-i18n-stop="stop" type="button">▶ Referenzton 1 kHz</button>
       <button class="btn btn-play" data-tone="200" data-i18n-play="testTone" data-i18n-stop="stop" type="button">▶ Testton 200 Hz</button>
@@ -115,11 +134,19 @@
       <span id="toneLevelVal" style="min-width:64px;font-variant-numeric:tabular-nums">−20.0 dBFS</span>
     </div>
     <p class="hint" data-i18n="toneHint">Tipp: Der 200-Hz-Ton braucht typischerweise etwa <strong>+15 bis +20 dB mehr</strong> als der 1-kHz-Ton – genau deshalb bewertet ein LUFS-Meter das Signal mit der K-Wegung, nicht als einfachen Pegel.</p>
+    </div>
+    <aside class="theory">
+      <h3 data-i18n="theoryH">Hintergrund</h3>
+      <div data-i18n-html="th2b">Die Kurven gleicher Lautheit (Fletcher-Munson 1933, heute ISO 226) zeigen: Das Ohr ist bei ca. 1–4 kHz am empfindlichsten, tiefe Töne brauchen deutlich mehr Pegel. Die K-Wegung im LUFS-Meter bildet das ab (Höhenanhebung + RLB-Hochpass).</div>
+    </aside>
+    </div>
   </section>
 
   <section class="modul" id="m3">
     <h2 data-i18n="m3h">3 · Eigenen Mix analysieren – LUFS über die Zeit</h2>
     <p data-i18n="m3p">Lade einen eigenen Mix hoch (oder nutze die synthetischen Testsignale). Der Graph zeigt die Lautheit über die Zeit: <strong>Momentan (400 ms)</strong>, <strong>Kurzzeit (3 s)</strong>, <strong>Integriert</strong> sowie die Sample-Peak-Hüllkurve. Während der Wiedergabe läuft ein Playhead mit.</p>
+    <div class="modul-wrap">
+    <div class="modul-main">
     <div class="row">
       <button class="btn src" data-src="sinus" data-i18n="sinus" type="button">Sinus 1 kHz</button>
       <button class="btn src" data-src="rauschen" data-i18n="noise" type="button">Rosa Rauschen</button>
@@ -128,6 +155,7 @@
       <button class="btn btn-play" id="m3play" data-i18n-play="play" data-i18n-stop="stop" type="button">▶ Abspielen</button>
     </div>
     <canvas id="meter" height="150" style="height:150px;margin-top:14px"></canvas>
+    <p class="hint" data-i18n="meterCap" style="margin:6px 0 8px">Meter-Beschriftung: Der Zeiger zeigt die Momentan-Lautheit (400 ms, K-gewichtet, in LUFS) – während der Wiedergabe an der Playhead-Position, sonst den zuletzt gemessenen Wert.</p>
     <canvas id="graph" height="130" style="height:130px;margin-top:8px"></canvas>
     <div class="stats">
       <div class="stat"><div class="k" data-i18n="momK">Momentan (400 ms)</div><div class="v" id="r-mom">–</div></div>
@@ -136,11 +164,19 @@
       <div class="stat"><div class="k" data-i18n="spK">Sample-Peak</div><div class="v" id="r-sp">–</div></div>
       <div class="stat"><div class="k" data-i18n="tpK">True Peak (ca.)</div><div class="v" id="r-tp">–</div></div>
     </div>
+    </div>
+    <aside class="theory">
+      <h3 data-i18n="theoryH">Hintergrund</h3>
+      <div data-i18n-html="th3b">ITU-R BS.1770: Das Signal wird K-gewichtet und in 400-ms-Blöcken (75 % Überlappung) analysiert. Blöcke unter −70 LUFS fallen weg (absolutes Gating), danach Blöcke über 10 LU unter dem Mittelwert (relatives Gating) – der Rest mittelt sich zur integrierten Lautheit. Momentan = 400 ms, Kurzzeit = 3 s. True Peak erfasst Intersample-Peaks (4× Oversampling), wichtig wegen Interpolation in Codecs.</div>
+    </aside>
+    </div>
   </section>
 
   <section class="modul" id="m4">
     <h2 data-i18n="m4h">4 · Video analysieren – Tonspur messen</h2>
     <p data-i18n="m4p">Lade ein Video hoch: Es wird im Videofenster abgespielt und gleichzeitig wird seine Tonspur analysiert. Der Graph zeigt, wie sich Momentan-, Kurzzeit- und Integriert-Lautheit sowie die Peaks über die Zeit verändern.</p>
+    <div class="modul-wrap">
+    <div class="modul-main">
     <div class="row">
       <label class="btn file"><span data-i18n="loadVideo">Video laden</span><input type="file" id="fileVideo" accept="video/*" hidden></label>
       <span class="hint" id="videoInfo" style="margin:0"></span>
@@ -148,6 +184,7 @@
     <div class="err" id="videoErr"></div>
     <video id="videoEl" controls playsinline style="margin-top:12px"></video>
     <canvas id="meterV" height="150" style="height:150px;margin-top:14px"></canvas>
+    <p class="hint" data-i18n="meterCap" style="margin:6px 0 8px">Meter-Beschriftung: Der Zeiger zeigt die Momentan-Lautheit (400 ms, K-gewichtet, in LUFS) – während der Wiedergabe an der Playhead-Position, sonst den zuletzt gemessenen Wert.</p>
     <canvas id="graphV" height="130" style="height:130px;margin-top:8px"></canvas>
     <div class="stats">
       <div class="stat"><div class="k" data-i18n="momK">Momentan (400 ms)</div><div class="v" id="v-mom">–</div></div>
@@ -156,11 +193,19 @@
       <div class="stat"><div class="k" data-i18n="spK">Sample-Peak</div><div class="v" id="v-sp">–</div></div>
       <div class="stat"><div class="k" data-i18n="tpK">True Peak (ca.)</div><div class="v" id="v-tp">–</div></div>
     </div>
+    </div>
+    <aside class="theory">
+      <h3 data-i18n="theoryH">Hintergrund</h3>
+      <div data-i18n-html="th4b">Beim Video wird die Tonspur dekodiert und genauso analysiert wie ein Mix. So sieht man z. B., wie Dialog-Passagen und Musik/Atmo sich in der Lautheit abwechseln – und ob die Mischung die Zielwerte einhält. Alles lokal im Browser.</div>
+    </aside>
+    </div>
   </section>
 
   <section class="modul" id="m5">
     <h2 data-i18n="m5h">5 · Zielwerte & Normalizer</h2>
     <p data-i18n="m5p">Je nach Ausspielweg gelten andere Loudness-Zielwerte:</p>
+    <div class="modul-wrap">
+    <div class="modul-main">
     <div class="cards">
       <div class="card"><h3 data-i18n="c1h">EBU R128 (TV Europa)</h3><div class="target">−23 LUFS</div><p data-i18n="c1p">±0.5 LU (bzw. ±1 LU live), True Peak ≤ −1 dBTP</p></div>
       <div class="card"><h3 data-i18n="c2h">ATSC A/85 (TV USA)</h3><div class="target">−24 LKFS</div><p data-i18n="c2p">True Peak ≤ −2 dBTP</p></div>
@@ -181,6 +226,12 @@
       <div class="field"><span data-i18n="gain">Benötigter Gain</span><span class="result" id="normOut">+3.0 dB</span></div>
     </div>
     <p class="hint" data-i18n="normHint">Der Normalizer verschiebt das gesamte Signal um einen konstanten Gain – Lautheit und Dynamik bleiben im Verhältnis erhalten. Der gemessene Wert wird automatisch aus dem zuletzt analysierten Mix oder Video übernommen.</p>
+    </div>
+    <aside class="theory">
+      <h3 data-i18n="theoryH">Hintergrund</h3>
+      <div data-i18n-html="th5b">Broadcast und Streaming unterscheiden sich: TV (EBU R128 / ATSC) nutzt −23/−24 LU mit True-Peak-Limit; Streaming-Dienste normalisieren selbst (daher −14/−16 LUFS als Ziel – die Plattform senkt lauteres Material ab). Der Normalizer berechnet den nötigen konstanten Gain: Gain = Ziel − gemessen.</div>
+    </aside>
+    </div>
   </section>
 
   <footer data-i18n="footer">Sinus und Rauschen werden live im Browser per Web Audio API erzeugt; alle hochgeladenen Audio- und Videodateien werden lokal im Browser analysiert (ITU-R BS.1770: K-Wegung, 400-ms-Blöcke, Gating) und verlassen das Gerät nicht. Werte zu Lernzwecken.</footer>
@@ -229,7 +280,14 @@
       measured: 'Gemessene Loudness (LUFS)', target: 'Zielwert', gain: 'Benötigter Gain',
       t1: '−23 LUFS (EBU R128)', t2: '−24 LKFS (ATSC)', t3: '−14 LUFS (Streaming)', t4: '−16 LUFS (Podcast)',
       normHint: 'Der Normalizer verschiebt das gesamte Signal um einen konstanten Gain – Lautheit und Dynamik bleiben im Verhältnis erhalten. Der gemessene Wert wird automatisch aus dem zuletzt analysierten Mix oder Video übernommen.',
-      footer: 'Sinus und Rauschen werden live im Browser per Web Audio API erzeugt; alle hochgeladenen Audio- und Videodateien werden lokal im Browser analysiert (ITU-R BS.1770: K-Wegung, 400-ms-Blöcke, Gating) und verlassen das Gerät nicht. Werte zu Lernzwecken.'
+      footer: 'Sinus und Rauschen werden live im Browser per Web Audio API erzeugt; alle hochgeladenen Audio- und Videodateien werden lokal im Browser analysiert (ITU-R BS.1770: K-Wegung, 400-ms-Blöcke, Gating) und verlassen das Gerät nicht. Werte zu Lernzwecken.',
+      theoryH: 'Hintergrund',
+      meterCap: 'Meter-Beschriftung: Der Zeiger zeigt die Momentan-Lautheit (400 ms, K-gewichtet, in LUFS) – während der Wiedergabe an der Playhead-Position, sonst den zuletzt gemessenen Wert.',
+      th1b: 'Der Sample-Peak ist der größte digitale Ausschlag (dBFS) – ein Peak-Meter zeigt nur das. LUFS (ITU-R BS.1770) bewertet dagegen die wahrgenommene Lautheit über die Zeit, K-gewichtet. Kompression hebt leise Passagen an und senkt laute – der Mittelwert steigt, der Peak bleibt gleich. Deshalb kann komprimiertes Material bei gleichem Peak lauter wirken.',
+      th2b: 'Die Kurven gleicher Lautheit (Fletcher-Munson 1933, heute ISO 226) zeigen: Das Ohr ist bei ca. 1–4 kHz am empfindlichsten, tiefe Töne brauchen deutlich mehr Pegel, um gleich laut zu wirken. Die K-Wegung im LUFS-Meter bildet das ab (Höhenanhebung + RLB-Hochpass). Darum klingt 200 Hz bei −20 dBFS leiser als 1 kHz bei −20 dBFS.',
+      th3b: 'ITU-R BS.1770: Das Signal wird K-gewichtet und in 400-ms-Blöcken (75 % Überlappung) analysiert. Blöcke unter −70 LUFS fallen weg (absolutes Gating), danach Blöcke über 10 LU unter dem Mittelwert (relatives Gating) – der Rest mittelt sich zur integrierten Lautheit. Momentan = 400 ms, Kurzzeit = 3 s. True Peak erfasst Intersample-Peaks (4× Oversampling), wichtig wegen der Interpolation in Codecs.',
+      th4b: 'Beim Video wird die Tonspur dekodiert und genauso analysiert wie ein Mix. So sieht man z. B., wie Dialog-Passagen und Musik/Atmo sich in der Lautheit abwechseln – und ob die Mischung die Zielwerte einhält. Alles läuft lokal im Browser, die Datei verlässt das Gerät nicht.',
+      th5b: 'Broadcast und Streaming unterscheiden sich: TV (EBU R128 / ATSC) nutzt −23/−24 mit True-Peak-Limit; Streaming-Dienste normalisieren selbst (daher −14/−16 LUFS als Ziel – die Plattform senkt lauteres Material ab). Der Normalizer berechnet den nötigen konstanten Gain: Gain = Ziel − gemessen.'
     },
     en: {
       heroTitle: 'Loudness Lab',
@@ -269,7 +327,14 @@
       measured: 'Measured loudness (LUFS)', target: 'Target', gain: 'Required gain',
       t1: '−23 LUFS (EBU R128)', t2: '−24 LKFS (ATSC)', t3: '−14 LUFS (streaming)', t4: '−16 LUFS (podcast)',
       normHint: 'The normalizer shifts the whole signal by a constant gain – loudness and dynamics keep their relative shape. The measured value is taken automatically from the most recently analyzed mix or video.',
-      footer: 'Sine and noise are generated live in the browser via the Web Audio API; all uploaded audio and video files are analyzed locally in the browser (ITU-R BS.1770: K-weighting, 400 ms blocks, gating) and never leave the device. Values for educational purposes.'
+      footer: 'Sine and noise are generated live in the browser via the Web Audio API; all uploaded audio and video files are analyzed locally in the browser (ITU-R BS.1770: K-weighting, 400 ms blocks, gating) and never leave the device. Values for educational purposes.',
+      theoryH: 'Background',
+      meterCap: 'Meter caption: the needle shows momentary loudness (400 ms, K-weighted, in LUFS) – at the playhead position during playback, otherwise the last measured value.',
+      th1b: 'Sample peak is the largest digital excursion (dBFS) – a peak meter only shows that. LUFS (ITU-R BS.1770) instead rates perceived loudness over time, K-weighted. Compression raises quiet passages and lowers loud ones – the average rises while the peak stays the same. That is why compressed material can sound louder at the same peak.',
+      th2b: 'Equal-loudness contours (Fletcher-Munson 1933, today ISO 226) show that the ear is most sensitive around 1–4 kHz; low tones need much more level to sound equally loud. The K-weighting in a LUFS meter models this (high-frequency shelf + RLB high-pass). That is why 200 Hz at −20 dBFS sounds quieter than 1 kHz at −20 dBFS.',
+      th3b: 'ITU-R BS.1770: the signal is K-weighted and analyzed in 400 ms blocks (75 % overlap). Blocks below −70 LUFS are removed (absolute gating), then blocks more than 10 LU below the average (relative gating) – the remaining blocks average to the integrated loudness. Momentary = 400 ms, short-term = 3 s. True peak captures intersample peaks (4× oversampling), which matters because codecs interpolate between samples.',
+      th4b: 'For video, the audio track is decoded and analyzed exactly like a mix. You can see, for example, how dialogue passages and music/ambience alternate in loudness – and whether the mix meets the targets. Everything runs locally in the browser; the file never leaves the device.',
+      th5b: 'Broadcast and streaming differ: TV (EBU R128 / ATSC) targets −23/−24 with a true-peak limit; streaming services normalize themselves (hence −14/−16 LUFS targets – the platform turns louder material down). The normalizer computes the required constant gain: gain = target − measured.'
     }
   };
 
@@ -780,9 +845,9 @@
     document.title = LANG === 'de'
       ? 'Loudness-Lab – Lautheit (LUFS) interaktiv erklärt'
       : 'Loudness Lab – understanding loudness (LUFS) interactively';
-    document.querySelectorAll('[data-i18n]').forEach(function (el) {
-      var k = el.dataset.i18n;
-      if (I18N[LANG][k] !== undefined) el.textContent = I18N[LANG][k];
+    document.querySelectorAll('[data-i18n], [data-i18n-html]').forEach(function (el) {
+      var k = el.dataset.i18n || el.dataset.i18nHtml;
+      if (I18N[LANG][k] !== undefined) el.innerHTML = I18N[LANG][k];
     });
     document.querySelectorAll('.btn-play').forEach(function (b) {
       var playing = current.btn === b && !!current.src;
