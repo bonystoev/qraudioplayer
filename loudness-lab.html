@@ -724,10 +724,12 @@
     })();
     src.onended = function () {
       cancelAnimationFrame(raf);
-      if (current.src === src) current = { src: null, btn: null };
-      markPlaying(null);
-      if (onTime) onTime(sig.stats.dur);
-      if (onEnd) onEnd();
+      if (current.src === src) {
+        current = { src: null, btn: null };
+        markPlaying(null);
+        if (onTime) onTime(sig.stats.dur);
+        if (onEnd) onEnd();
+      }
     };
     return src;
   }
