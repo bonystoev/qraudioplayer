@@ -26,6 +26,7 @@
       padding: 9px 16px; font-size: 0.95rem; cursor: pointer; }
     .btn:hover { border-color: var(--accent); }
     .btn.playing { background: var(--accent); color: #0b0d12; border-color: var(--accent); font-weight: 600; }
+    .btn.file { font-size: 0.85rem; padding: 7px 12px; cursor: pointer; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
     .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
@@ -94,13 +95,19 @@
   <section class="modul" id="m3">
     <h2>3 · LUFS live messen</h2>
     <p>Wähle ein Signal und spiele es ab. Das Meter zeigt Momentan (400 ms), Kurzzeit (3 s) und Integriert
-       (ITU-R BS.1770, K-gewichtet, gated) sowie Sample- und True-Peak.</p>
+       (ITU-R BS.1770, K-gewichtet, gated) sowie Sample- und True-Peak. Für <strong>Sprache</strong> und
+       <strong>Musik</strong> kannst du eigene Audiodateien laden – die Sinus-Testtöne und das Rauschen bleiben synthetisch.</p>
     <div class="row" id="srcRow">
       <button class="btn src" data-src="sinus" type="button">Sinus 1 kHz</button>
-      <button class="btn src" data-src="sprache" type="button">Sprache (sim.)</button>
-      <button class="btn src" data-src="musik" type="button">Musik-Loop</button>
+      <button class="btn src" data-src="sprache" type="button">Sprache</button>
+      <button class="btn src" data-src="musik" type="button">Musik</button>
       <button class="btn src" data-src="rauschen" type="button">Rosa Rauschen</button>
       <button class="btn" id="m3play" type="button">▶ Abspielen</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label class="btn file">Sprache: eigene Datei<input type="file" id="fileSpeech" accept="audio/*" hidden></label>
+      <label class="btn file">Musik: eigene Datei<input type="file" id="fileMusic" accept="audio/*" hidden></label>
+      <span class="hint" id="fileInfo" style="margin:0"></span>
     </div>
     <canvas id="meter" height="150" style="height:150px;margin-top:14px"></canvas>
     <canvas id="graph" height="90" style="height:90px;margin-top:8px"></canvas>
@@ -158,22 +165,55 @@
        bleiben im Verhältnis erhalten. Erst extreme Pegel erzeugen neue Probleme (Clipping / Rauschen).</p>
   </section>
 
-  <footer>Alle Signale werden live im Browser per Web Audio API erzeugt und per ITU-R BS.1770 (K-Wegung, 400-ms-Blöcke, Gating) analysiert. Werte zu Lernzwecken.</footer>
+  <footer>Sinus, Rauschen und die Demo-Loops werden live im Browser per Web Audio API erzeugt; Sprache und Musik können als eigene Audiodateien geladen werden (oder fest über CONFIG.speechSrc / CONFIG.musicSrc). Analyse nach ITU-R BS.1770 (K-Wegung, 400-ms-Blöcke, Gating). Werte zu Lernzwecken.</footer>
 </main>
 
 <script>
 (function () {
   'use strict';
 
+  var CONFIG = {
+    speechSrc: '',
+    musicSrc: ''
+  };
+
   var SR = 48000;
   var ctx = null;
+  var configTried = false;
   function ensureCtx() {
     if (!ctx) {
       try { ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR }); }
       catch (e) { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
     }
     if (ctx.state === 'suspended') ctx.resume();
+    if (!configTried) {
+      configTried = true;
+      tryConfigSrc('sprache', CONFIG.speechSrc);
+      tryConfigSrc('musik', CONFIG.musicSrc);
+    }
     return ctx;
+  }
+
+  function tryConfigSrc(kind, src) {
+    if (!src) return;
+    fetch(src)
+      .then(function (r) { if (!r.ok) throw new Error('not found'); return r.arrayBuffer(); })
+      .then(function (ab) { loadCustomAudio(kind, ab, src); })
+      .catch(function () {});
+  }
+
+  function resample(data, fromSr) {
+    if (fromSr === SR) return data;
+    var n = Math.max(1, Math.floor(data.length * SR / fromSr));
+    var out = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var pos = i * fromSr / SR;
+      var j = Math.min(Math.floor(pos), data.length - 1);
+      var f = pos - Math.floor(pos);
+      var a = data[j], b = data[Math.min(j + 1, data.length - 1)];
+      out[i] = a + (b - a) * f;
+    }
+    return out;
   }
 
   function renderToBuffer(data) {
@@ -390,6 +430,35 @@
     cache[kind] = { data: data, buf: renderToBuffer(data), stats: a };
     return cache[kind];
   }
+
+  function loadCustomAudio(kind, arrayBuffer, label) {
+    var c = ensureCtx();
+    var copy = arrayBuffer.slice(0);
+    c.decodeAudioData(copy, function (buf) {
+      var data = resample(buf.getChannelData(0), buf.sampleRate);
+      cache[kind] = { data: data, buf: renderToBuffer(data), stats: analyze(data) };
+      document.getElementById('fileInfo').textContent = 'Geladen: ' + label;
+      var sel = document.querySelector('.src.active');
+      if (sel && sel.dataset.src === kind) {
+        m3state.stats = cache[kind].stats;
+        m3state.playing = false;
+        updateReadouts();
+      }
+    }, function () {});
+  }
+
+  function bindFile(inputId, kind) {
+    document.getElementById(inputId).addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var r = new FileReader();
+      r.onload = function () { loadCustomAudio(kind, r.result, f.name); };
+      r.readAsArrayBuffer(f);
+      e.target.value = '';
+    });
+  }
+  bindFile('fileSpeech', 'sprache');
+  bindFile('fileMusic', 'musik');
 
   var activeBtns = [];
   function markPlaying(btn) {

@@ -11,7 +11,7 @@ Flow: a visitor scans a QR code → lands on this page → audio player on the s
 - `analytics.php` – optional analytics endpoint for play-button clicks and listening time (PHP)
 - `assets/audio.wav` – demo audio (placeholder, please replace!)
 - `assets/cover.svg` – demo cover (placeholder, please replace!)
-- `loudness-lab.html` – standalone interactive lab page for teaching loudness (LUFS): peak vs. loudness A/B, equal-loudness tones, live BS.1770 meter with momentary/short-term/integrated values, loudness-war compression slider, target values (EBU R128, ATSC, streaming, podcast) and a normalizer calculator (no dependencies)
+- `loudness-lab.html` – standalone interactive lab page for teaching loudness (LUFS): peak vs. loudness A/B, equal-loudness tones, live BS.1770 meter with momentary/short-term/integrated values, loudness-war compression slider, target values (EBU R128, ATSC, streaming, podcast) and a normalizer calculator (no dependencies). Speech and music examples can be replaced with your own audio files — via file picker on the page or fixed paths in `CONFIG` at the top of the script (`speechSrc`, `musicSrc`)
 - `analytics-logs/` – log directory for analytics (must be writable by the web server)
 
 ## Customize
