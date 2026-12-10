@@ -188,8 +188,8 @@
     </div>
     <div class="slider-row">
       <label for="compAmount" data-i18n="cmpSlider">Kompressionsstärke</label>
-      <input id="compAmount" type="range" min="0" max="100" step="1" value="60">
-      <span id="compAmountVal" style="min-width:48px;font-variant-numeric:tabular-nums">60 %</span>
+      <input id="compAmount" type="range" min="0" max="100" step="1" value="0">
+      <span id="compAmountVal" style="min-width:48px;font-variant-numeric:tabular-nums">0 %</span>
     </div>
     <div class="row" style="margin-top:10px">
       <button class="btn btn-play" id="playComp2" data-i18n-play="play" data-i18n-stop="stop" type="button" disabled>▶ Abspielen</button>
@@ -968,11 +968,13 @@
     updateNormAB();
   });
 
-  var compOrig = null, compMade = null, compAmt = 60, compTimer = null;
+  var compOrig = null, compMade = null, compAmt = 0, compTimer = null;
   function updateComp() {
     if (!compOrig) return;
     compMade = sigFromChannels(compressChannels(compOrig.data, compAmt / 100));
     var s = compMade.stats, o = compOrig.stats;
+    var btn = document.getElementById('playComp2');
+    if (current.btn === btn && current.src) playBuffer(compMade, btn, null, null, 0);
     document.getElementById('c-lufs').textContent = fmt(s.integrated, 'LUFS');
     document.getElementById('c-lra').textContent = isFinite(s.lra) ? s.lra.toFixed(1) + ' LU' : '–';
     document.getElementById('c-sp').textContent = fmt(s.samplePeak, 'dBFS');
